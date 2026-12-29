@@ -12,31 +12,44 @@ const TEMPLATE_SCHEMAS = {
   IMPORT: {
     filename: 'Template_Import_EXIM.xlsx',
     headers: [
-      'supplier', 'invoice', 'tgl_invoice', 'daftar_po', 'bl_awb', 'vessel', 'no_kontainer',
+      'invoice', 'po', 'no_kontainer', 'supplier', 'tgl_invoice', 'bl_awb', 'vessel',
       'qty_kemasan', 'satuan', 'atd_supplier', 'port_tujuan', 'eta_port', 'ata_port', 'ata_factory',
       'china_cost', 'indonesia_cost', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl',
       'bc_no_aju', 'bc_no_daftar', 'bc_tgl_daftar', 'notes'
     ],
-    sample: [
-      'Shenzhen Tech Co., Ltd', 'INV-CN-2026-001', '2026-03-01', 'PO-001 | PO-002', 'COSU123456789',
-      'MAERSK VESSEL V.01', 'MSKU1234567', 250, 'Carton', '2026-03-05', 'Semarang',
-      '2026-03-18', '', '', 120000000, 15500000, 'PT Samudera Jaya', 'EMKL-2026-001', '2026-03-19',
-      '000020-010293-20260315-000001', '445100', '2026-03-16', 'Pisahkan multi-PO dengan tanda |'
+    samples: [
+      [
+        'INV-CN-2026-001', 'PO-2026-001', 'MSKU1234567', 'Shenzhen Tech Co., Ltd', '2026-03-01', 'COSU123456789',
+        'MAERSK VESSEL V.01', 250, 'Carton', '2026-03-05', 'Semarang',
+        '2026-03-18', '', '', 120000000, 15500000, 'PT Samudera Jaya', 'EMKL-2026-001', '2026-03-19',
+        '000020-010293-20260315-000001', '445100', '2026-03-16', '1 Invoice banyak PO/Kontainer: cukup buat baris baru dengan no invoice sama!'
+      ],
+      [
+        'INV-CN-2026-001', 'PO-2026-002', 'TEMU7654321', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+      ],
+      [
+        'INV-CN-2026-001', 'PO-2026-003', 'MSKU1234567', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+      ]
     ]
   },
   EXPORT: {
     filename: 'Template_Export_EXIM.xlsx',
     headers: [
-      'invoice', 'customer', 'brand', 'daftar_po', 'bl_awb', 'daftar_kontainer', 'vessel',
+      'invoice', 'po', 'no_kontainer', 'customer', 'brand', 'bl_awb', 'vessel',
       'port_loading', 'port_destination', 'forwarding', 'delivery_date', 'etd_pol', 'atd_pol',
       'perkiraan_export', 'eta_pod', 'ata_pod', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl',
       'bc_no_aju', 'bc_no_daftar', 'bc_tgl_daftar'
     ],
-    sample: [
-      'INV-EXP-2026-001', 'Uniqlo Japan Co., Ltd', 'UNIQLO', 'PO-EXP-01 | PO-EXP-02', 'MSCUJP00123',
-      'MSKU1111111 | TEMU2222222', 'ONE HARMONY', 'Tanjung Emas (SRG)', 'Tokyo (TYO)',
-      'PT Nippon Express', '2026-03-10', '2026-03-12', '', '2026-03-12', '2026-03-25', '',
-      'PT Nusantara Cargo', 'EMKL-EXP-001', '2026-03-13', '000030-010293-20260310-000001', '551001', '2026-03-10'
+    samples: [
+      [
+        'INV-EXP-2026-001', 'PO-EXP-01', 'MSKU1111111', 'Uniqlo Japan Co., Ltd', 'UNIQLO', 'MSCUJP00123',
+        'ONE HARMONY', 'Tanjung Emas (SRG)', 'Tokyo (TYO)',
+        'PT Nippon Express', '2026-03-10', '2026-03-12', '', '2026-03-12', '2026-03-25', '',
+        'PT Nusantara Cargo', 'EMKL-EXP-001', '2026-03-13', '000030-010293-20260310-000001', '551001', '2026-03-10'
+      ],
+      [
+        'INV-EXP-2026-001', 'PO-EXP-02', 'TEMU2222222', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+      ]
     ]
   },
   SUBCONT: {
@@ -46,10 +59,12 @@ const TEMPLATE_SCHEMAS = {
       'no_skep_bc', 'tgl_skep_bc', 'jatuh_tempo_skep', 'no_custombond', 'no_bpj', 'jatuh_tempo_bpj',
       'status_subcont', 'tgl_penarikan', 'tgl_ambil_jaminan'
     ],
-    sample: [
-      'KK-2026/099/SUB', '2026-03-01', 'PO-SUB-099', 'PT Karya Logam Mandiri', 'CNC Machining',
-      150000000, 'SKEP-200/WBC.09/2026', '2026-03-03', '2026-05-03', 'CB-998877', 'BPJ-00999/2026',
-      '2026-05-10', 'Running', '', ''
+    samples: [
+      [
+        'KK-2026/099/SUB', '2026-03-01', 'PO-SUB-099', 'PT Karya Logam Mandiri', 'CNC Machining',
+        150000000, 'SKEP-200/WBC.09/2026', '2026-03-03', '2026-05-03', 'CB-998877', 'BPJ-00999/2026',
+        '2026-05-10', 'Running', '', ''
+      ]
     ]
   }
 };
@@ -57,36 +72,114 @@ const TEMPLATE_SCHEMAS = {
 let _deCurrentTab = 'reports';
 let _deCache = { templates: [], documents: [], pejabat: [] };
 let _uploadedParsedRows = [];
+let _uploadedRawRowCount = 0;
 let _uploadedModul = 'IMPORT';
 
 function downloadExcelTemplate(modul) {
   const schema = TEMPLATE_SCHEMAS[modul];
   if (!schema) return;
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([schema.headers, schema.sample]);
-  ws['!cols'] = schema.headers.map(function () { return { wch: 22 }; });
+  const aoa = [schema.headers].concat(schema.samples || []);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = schema.headers.map(function () { return { wch: 20 }; });
   XLSX.utils.book_append_sheet(wb, ws, modul);
   XLSX.writeFile(wb, schema.filename);
-  showToast('Template ' + schema.filename + ' berhasil diunduh!', 'success');
+  showToast('Template ' + schema.filename + ' (format mudah 1 baris = 1 PO) berhasil diunduh!', 'success');
 }
 
 function exportModuleExcel(modul) {
   const m = String(modul || 'IMPORT').toUpperCase();
-  let rows = [];
+  const stamp = new Date().toISOString().slice(0, 10);
+  const wb = XLSX.utils.book_new();
+
   if (m === 'IMPORT') {
-    rows = APP_STATE.imports.map(function (r) {
+    if (!APP_STATE.imports.length) return showToast('Belum ada data Import untuk diekspor.', 'warning');
+
+    // Sheet 1: Per_PO (1 baris = 1 PO -> super mudah difilter di Excel!)
+    const perPoRows = [];
+    APP_STATE.imports.forEach(function (r) {
+      const pos = (r.po_list && r.po_list.length) ? r.po_list : [''];
+      const ctrs = (r.kontainer_list && r.kontainer_list.length) ? r.kontainer_list.join(', ') : (r.no_kontainer || '');
+      pos.forEach(function (poVal, idx) {
+        const isFirst = idx === 0;
+        perPoRows.push({
+          'No PO': poVal,
+          'Urutan PO': (idx + 1) + '/' + pos.length,
+          ID: r.id_import,
+          Status: r.status_kedatangan,
+          Supplier: r.supplier,
+          Invoice: r.invoice,
+          'Tgl Invoice': r.tgl_invoice,
+          'No Kontainer': ctrs,
+          'Jml Kontainer': (r.kontainer_list && r.kontainer_list.length) || (r.no_kontainer ? 1 : 0),
+          'BL/AWB': r.bl_awb,
+          Vessel: r.vessel,
+          QTY: isFirst ? r.qty_kemasan : '',
+          Satuan: r.satuan,
+          'ATD Supplier': r.atd_supplier,
+          'Port Tujuan': r.port_tujuan,
+          'ETA Port': r.eta_port,
+          'ATA Port': r.ata_port,
+          'ATA Factory': r.ata_factory,
+          'China Cost (Inv)': isFirst ? r.china_cost : 0,
+          'Indonesia Cost (Inv)': isFirst ? r.indonesia_cost : 0,
+          'Total Cost (Inv)': isFirst ? r.total_cost : 0,
+          EMKL: r.emkl_name,
+          'Invoice EMKL': r.invoice_emkl,
+          'Tgl Inv EMKL': r.tgl_invoice_emkl,
+          'Status Bayar EMKL': r.status_bayar_emkl,
+          'Tgl Bayar': r.tgl_bayar_emkl,
+          'Remark Finance': r.remark_finance,
+          'BC No Aju': r.bc_no_aju,
+          'BC No Daftar': r.bc_no_daftar,
+          'BC Tgl Daftar': r.bc_tgl_daftar,
+          Notes: r.notes
+        });
+      });
+    });
+
+    // Sheet 2: Per_Invoice (Ringkas 1 baris = 1 Invoice untuk rekap biaya & keuangan)
+    const perInvRows = APP_STATE.imports.map(function (r) {
       return {
         ID: r.id_import, Status: r.status_kedatangan, Supplier: r.supplier, Invoice: r.invoice,
-        'Tgl Invoice': r.tgl_invoice, 'Daftar PO': r.daftar_po, 'BL/AWB': r.bl_awb, Vessel: r.vessel,
-        Kontainer: r.no_kontainer, QTY: r.qty_kemasan, Satuan: r.satuan, 'ATD Supplier': r.atd_supplier,
-        'Port Tujuan': r.port_tujuan, 'ETA Port': r.eta_port, 'ATA Port': r.ata_port, 'ATA Factory': r.ata_factory,
+        'Tgl Invoice': r.tgl_invoice, 'Daftar PO': r.daftar_po, 'Jml PO': (r.po_list || []).length,
+        'No Kontainer': r.no_kontainer, 'Jml Kontainer': (r.kontainer_list || []).length,
+        'BL/AWB': r.bl_awb, Vessel: r.vessel, QTY: r.qty_kemasan, Satuan: r.satuan,
+        'ATD Supplier': r.atd_supplier, 'Port Tujuan': r.port_tujuan, 'ETA Port': r.eta_port,
+        'ATA Port': r.ata_port, 'ATA Factory': r.ata_factory,
         'China Cost': r.china_cost, 'Indonesia Cost': r.indonesia_cost, 'Total Cost': r.total_cost,
         EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl, 'Tgl Inv EMKL': r.tgl_invoice_emkl,
         'Status Bayar EMKL': r.status_bayar_emkl, 'Tgl Bayar': r.tgl_bayar_emkl, 'Remark Finance': r.remark_finance,
         'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar, Notes: r.notes
       };
     });
-  } else if (m === 'EXPORT') {
+
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(perPoRows), 'IMPORT_Per_PO');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(perInvRows), 'IMPORT_Per_Invoice');
+    XLSX.writeFile(wb, 'Report_Monitoring_IMPORT_' + stamp + '.xlsx');
+    showToast('Report Excel IMPORT (2 sheet: Per_PO & Per_Invoice) berhasil diunduh!', 'success');
+    return;
+  }
+
+  let rows = [];
+  if (m === 'EXPORT') {
+    if (!APP_STATE.exports.length) return showToast('Belum ada data Export untuk diekspor.', 'warning');
+    const expPerPo = [];
+    APP_STATE.exports.forEach(function (r) {
+      const pos = (r.po_list && r.po_list.length) ? r.po_list : [''];
+      pos.forEach(function (poVal, idx) {
+        expPerPo.push({
+          'No PO': poVal, 'Urutan PO': (idx + 1) + '/' + pos.length,
+          ID: r.id_export, Status: r.status_export, Invoice: r.invoice, Customer: r.customer, Brand: r.brand,
+          'BL/AWB': r.bl_awb, 'Daftar Kontainer': r.daftar_kontainer, Vessel: r.vessel,
+          POL: r.port_loading, POD: r.port_destination, Forwarding: r.forwarding, 'Delivery Date': r.delivery_date,
+          'ETD POL': r.etd_pol, 'ATD POL': r.atd_pol, 'Perkiraan Export': r.perkiraan_export,
+          'ETA POD': r.eta_pod, 'ATA POD': r.ata_pod, EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl,
+          'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Status Bayar EMKL': r.status_bayar_emkl, 'Remark Finance': r.remark_finance,
+          'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar
+        });
+      });
+    });
     rows = APP_STATE.exports.map(function (r) {
       return {
         ID: r.id_export, Status: r.status_export, Invoice: r.invoice, Customer: r.customer, Brand: r.brand,
@@ -98,6 +191,11 @@ function exportModuleExcel(modul) {
         'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar
       };
     });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expPerPo), 'EXPORT_Per_PO');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'EXPORT_Per_Invoice');
+    XLSX.writeFile(wb, 'Report_Monitoring_EXPORT_' + stamp + '.xlsx');
+    showToast('Report Excel EXPORT (2 sheet: Per_PO & Per_Invoice) berhasil diunduh!', 'success');
+    return;
   } else if (m === 'SUBCONT') {
     rows = APP_STATE.subconts.map(function (r) {
       return {
@@ -124,10 +222,7 @@ function exportModuleExcel(modul) {
     showToast('Belum ada data untuk diekspor.', 'warning');
     return;
   }
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(rows);
-  XLSX.utils.book_append_sheet(wb, ws, m);
-  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), m);
   XLSX.writeFile(wb, 'Report_Monitoring_' + m + '_' + stamp + '.xlsx');
   showToast('Laporan Excel ' + m + ' berhasil diunduh!', 'success');
 }
@@ -379,6 +474,66 @@ function normalizeTemplateRow(rawRow, modul) {
   return out;
 }
 
+function splitMultiVal(v) {
+  return String(v || '').split(/[\r\n|;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+/**
+ * Auto-Grouping Cerdas: Menggabungkan banyak baris Excel (1 baris = 1 PO / Kontainer)
+ * yang memiliki nomor Invoice sama menjadi 1 record Invoice utuh (tanpa double-count biaya).
+ */
+function groupRowsByInvoice(rows, modul) {
+  if (modul !== 'IMPORT' && modul !== 'EXPORT') return rows;
+  const ctrField = modul === 'EXPORT' ? 'daftar_kontainer' : 'no_kontainer';
+  const grouped = [];
+  const map = {};
+
+  rows.forEach(function (r) {
+    const inv = String(r.invoice || '').trim();
+    if (!inv) return;
+    const key = inv.toLowerCase();
+
+    if (!map[key]) {
+      const rec = Object.assign({}, r);
+      rec._poSet = [];
+      rec._ctrSet = [];
+      splitMultiVal(r.daftar_po || r.po).forEach(function (p) { if (rec._poSet.indexOf(p) === -1) rec._poSet.push(p); });
+      splitMultiVal(r[ctrField] || r.no_kontainer || r.daftar_kontainer).forEach(function (c) {
+        const up = c.toUpperCase();
+        if (rec._ctrSet.indexOf(up) === -1) rec._ctrSet.push(up);
+      });
+      map[key] = rec;
+      grouped.push(rec);
+    } else {
+      const target = map[key];
+      // Gabungkan PO unik dari baris lanjutan
+      splitMultiVal(r.daftar_po || r.po).forEach(function (p) {
+        if (target._poSet.indexOf(p) === -1) target._poSet.push(p);
+      });
+      // Gabungkan Kontainer unik dari baris lanjutan
+      splitMultiVal(r[ctrField] || r.no_kontainer || r.daftar_kontainer).forEach(function (c) {
+        const up = c.toUpperCase();
+        if (target._ctrSet.indexOf(up) === -1) target._ctrSet.push(up);
+      });
+      // Lengkapi kolom kosong jika baris pertama belum punya tapi baris lanjutan punya
+      Object.keys(r).forEach(function (k) {
+        if (k === 'daftar_po' || k === 'po' || k === 'no_kontainer' || k === 'daftar_kontainer') return;
+        if ((target[k] === undefined || target[k] === '') && r[k] !== undefined && r[k] !== '') {
+          target[k] = r[k];
+        }
+      });
+    }
+  });
+
+  return grouped.map(function (rec) {
+    rec.daftar_po = rec._poSet.join(' | ');
+    rec[ctrField] = rec._ctrSet.join(' | ');
+    delete rec._poSet;
+    delete rec._ctrSet;
+    return rec;
+  });
+}
+
 function handleTemplateFilePicked(input) {
   const file = input.files && input.files[0];
   if (!file) return;
@@ -389,8 +544,10 @@ function handleTemplateFilePicked(input) {
       const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
       const firstSheet = wb.Sheets[wb.SheetNames[0]];
       const rawJson = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
-      _uploadedParsedRows = rawJson.map(function (r) { return normalizeTemplateRow(r, modul); });
-      renderBulkPreview(file.name, _uploadedParsedRows);
+      _uploadedRawRowCount = rawJson.length;
+      const normalized = rawJson.map(function (r) { return normalizeTemplateRow(r, modul); });
+      _uploadedParsedRows = groupRowsByInvoice(normalized, modul);
+      renderBulkPreview(file.name, _uploadedParsedRows, _uploadedRawRowCount, modul);
     } catch (err) {
       showToast('Gagal membaca file Excel: ' + err.message, 'error');
     }
@@ -398,18 +555,23 @@ function handleTemplateFilePicked(input) {
   reader.readAsArrayBuffer(file);
 }
 
-function renderBulkPreview(fileName, rows) {
+function renderBulkPreview(fileName, rows, rawCount, modul) {
   const box = document.getElementById('bulkPreviewBox');
   if (!box) return;
   box.classList.remove('hidden');
   const cols = rows.length ? Object.keys(rows[0]).slice(0, 6) : [];
+  const mergedNote = (rawCount && rawCount > rows.length)
+    ? ('Terbaca <strong>' + rawCount + ' baris Excel</strong> &rarr; otomatis digabung menjadi <strong>' + rows.length + ' Invoice unik</strong> (Multi-PO &amp; Multi-Kontainer tergabung otomatis!).')
+    : ('Terbaca <strong>' + rows.length + ' baris</strong> siap dipindai.');
+
   box.innerHTML =
     '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
       '<div>' +
-        '<div class="text-sm font-bold text-slate-900">' + escHtml(fileName) + ' (' + rows.length + ' baris terbaca)</div>' +
-        '<div class="text-xs text-slate-500">Langkah aman: jalankan <strong>Simulasi Dry-Run</strong> dulu sebelum menyimpan ke Spreadsheet.</div>' +
+        '<div class="text-sm font-bold text-slate-900">' + escHtml(fileName) + '</div>' +
+        '<div class="text-xs text-sky-700 mt-0.5">' + mergedNote + '</div>' +
+        '<div class="text-[11px] text-slate-500 mt-0.5">Langkah aman: jalankan <strong>1. Simulasi Dry-Run</strong> dulu sebelum klik Eksekusi Import.</div>' +
       '</div>' +
-      '<div class="flex gap-2">' +
+      '<div class="flex gap-2 shrink-0">' +
         '<button onclick="runBulkImport(true)" class="h-9 px-3.5 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 text-sky-700 text-xs font-semibold">1. Simulasi Dry-Run</button>' +
         '<button onclick="runBulkImport(false)" class="h-9 px-4 rounded-lg bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-xs font-semibold">2. Eksekusi Import</button>' +
       '</div>' +
@@ -418,7 +580,7 @@ function renderBulkPreview(fileName, rows) {
     '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="exim-table"><thead><tr>' +
       cols.map(function (c) { return '<th>' + escHtml(c) + '</th>'; }).join('') +
     '</tr></thead><tbody>' +
-      rows.slice(0, 5).map(function (r) {
+      rows.slice(0, 6).map(function (r) {
         return '<tr>' + cols.map(function (c) { return '<td class="text-xs">' + escHtml(r[c]) + '</td>'; }).join('') + '</tr>';
       }).join('') +
     '</tbody></table></div>';

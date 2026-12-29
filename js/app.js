@@ -312,9 +312,24 @@ async function refreshAllData(showNotif) {
   }
 }
 
+function parseClientList(v) {
+  if (Array.isArray(v)) return v.map(function (x) { return String(x).trim(); }).filter(Boolean);
+  return String(v || '').split(/[\r\n|;,]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
 function applyBootPayload(d) {
-  APP_STATE.imports = d.imports || [];
-  APP_STATE.exports = d.exports || [];
+  APP_STATE.imports = (d.imports || []).map(function (r) {
+    const o = Object.assign({}, r);
+    o.po_list = parseClientList(o.po_list && o.po_list.length ? o.po_list : o.daftar_po);
+    o.kontainer_list = parseClientList(o.kontainer_list && o.kontainer_list.length ? o.kontainer_list : o.no_kontainer);
+    return o;
+  });
+  APP_STATE.exports = (d.exports || []).map(function (r) {
+    const o = Object.assign({}, r);
+    o.po_list = parseClientList(o.po_list && o.po_list.length ? o.po_list : o.daftar_po);
+    o.kontainer_list = parseClientList(o.kontainer_list && o.kontainer_list.length ? o.kontainer_list : o.daftar_kontainer);
+    return o;
+  });
   APP_STATE.subconts = d.subconts || [];
   APP_STATE.masters = d.masters || [];
   APP_STATE.settings = Object.assign(APP_STATE.settings, d.settings || {});
@@ -697,8 +712,61 @@ function renderEmklPill(r) {
   return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Belum Bayar</span>';
 }
 
+function setImportPoFilter(po) {
+  const inp = document.getElementById('impFilterPo');
+  if (inp) inp.value = po || '';
+  renderImportView();
+}
+
+function clearImportPoFilter() {
+  setImportPoFilter('');
+}
+
+function renderImportPoChips(list, activePoQuery) {
+  if (!list || !list.length) return '<span class="text-xs text-slate-400">-</span>';
+  const aq = String(activePoQuery || '').toLowerCase().trim();
+  // Jika ada filter PO aktif, pastikan PO yang cocok selalu tampil di posisi paling depan & tersorot!
+  let ordered = list.slice();
+  if (aq) {
+    ordered.sort(function (a, b) {
+      const am = a.toLowerCase().indexOf(aq) > -1 ? 0 : 1;
+      const bm = b.toLowerCase().indexOf(aq) > -1 ? 0 : 1;
+      return am - bm;
+    });
+  }
+  const show = ordered.slice(0, aq ? 3 : 2);
+  const rest = ordered.length - show.length;
+  return '<div class="flex flex-wrap gap-1">' +
+    show.map(function (item) {
+      const matched = aq && item.toLowerCase().indexOf(aq) > -1;
+      const cls = matched
+        ? 'bg-amber-200 text-amber-950 border border-amber-400 ring-1 ring-amber-300'
+        : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70';
+      return '<button type="button" onclick="setImportPoFilter(\'' + escHtml(item) + '\')" title="Klik untuk filter PO ' + escHtml(item) + '" class="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums transition ' + cls + '">' + escHtml(item) + '</button>';
+    }).join('') +
+    (rest > 0 ? '<span title="' + escHtml(ordered.join(', ')) + '" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">+' + rest + '</span>' : '') +
+  '</div>';
+}
+
 function renderImportView() {
   const q = (document.getElementById('impSearch').value || '').toLowerCase().trim();
+  const poInp = document.getElementById('impFilterPo');
+  const poF = (poInp ? poInp.value : '').toLowerCase().trim();
+  const clearBtn = document.getElementById('impFilterPoClear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !poF);
+
+  // Perbarui daftar autocomplete seluruh PO unik
+  const dlPo = document.getElementById('dlImportPoFilter');
+  if (dlPo) {
+    const uniqPo = {};
+    APP_STATE.imports.forEach(function (r) {
+      (r.po_list || []).forEach(function (p) { uniqPo[p] = true; });
+    });
+    dlPo.innerHTML = Object.keys(uniqPo).sort().map(function (p) {
+      return '<option value="' + escHtml(p) + '">';
+    }).join('');
+  }
+
   const st = document.getElementById('impFilterStatus').value;
   const emklF = document.getElementById('impFilterEmkl').value;
   const portF = APP_STATE.filters.importPort;
@@ -711,8 +779,12 @@ function renderImportView() {
     if (portF && String(r.port_tujuan).toLowerCase() !== portF.toLowerCase()) return false;
     if (emklF === 'overdue' && !r.emkl_overdue) return false;
     if ((emklF === 'Belum Dibayar' || emklF === 'Sudah Dibayar') && r.status_bayar_emkl !== emklF) return false;
+    if (poF) {
+      const poHay = ((r.po_list || []).join(' ') + ' ' + (r.daftar_po || '')).toLowerCase();
+      if (poHay.indexOf(poF) === -1) return false;
+    }
     if (q) {
-      const hay = [r.id_import, r.supplier, r.invoice, r.daftar_po, r.bl_awb, r.vessel, r.no_kontainer, r.emkl_name, r.invoice_emkl, r.bc_no_aju, r.bc_no_daftar].join(' ').toLowerCase();
+      const hay = [r.id_import, r.supplier, r.invoice, r.daftar_po, r.bl_awb, r.vessel, r.no_kontainer, (r.kontainer_list || []).join(' '), r.emkl_name, r.invoice_emkl, r.bc_no_aju, r.bc_no_daftar].join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -726,8 +798,8 @@ function renderImportView() {
     return '<tr>' +
       '<td><div class="font-bold text-slate-900 tabular-nums">' + escHtml(r.id_import) + '</div><div class="mt-1">' + statusBadgeImport(r.status_kedatangan) + '</div></td>' +
       '<td><div class="font-semibold text-slate-900">' + escHtml(r.supplier) + '</div><div class="text-xs text-slate-500 tabular-nums">' + escHtml(r.invoice) + ' • ' + fmtDateId(r.tgl_invoice) + '</div></td>' +
-      '<td>' + renderChips(r.po_list) + '</td>' +
-      '<td><div class="font-medium text-slate-800">' + escHtml(r.vessel || '-') + '</div><div class="text-[11px] text-slate-500 tabular-nums">BL: ' + escHtml(r.bl_awb || '-') + '</div><div class="text-[11px] text-slate-500 tabular-nums">Ctr: ' + escHtml(r.no_kontainer || '-') + ' (' + (r.qty_kemasan || 0) + ' ' + escHtml(r.satuan || '') + ')</div></td>' +
+      '<td>' + renderImportPoChips(r.po_list, poF || q) + '</td>' +
+      '<td><div class="font-medium text-slate-800">' + escHtml(r.vessel || '-') + '</div><div class="text-[11px] text-slate-500 tabular-nums mb-1">BL: ' + escHtml(r.bl_awb || '-') + ' • ' + (r.qty_kemasan || 0) + ' ' + escHtml(r.satuan || '') + '</div>' + renderChips(r.kontainer_list, 'bg-indigo-50 text-indigo-700 border border-indigo-200/70') + '</td>' +
       '<td class="tabular-nums text-xs"><div class="font-semibold text-slate-800">' + escHtml(r.port_tujuan) + '</div><div>ATD: ' + fmtDateId(r.atd_supplier) + '</div><div>ETA: ' + fmtDateId(r.eta_port) + '</div><div class="text-sky-700 font-medium">ATA Port: ' + fmtDateId(r.ata_port) + '</div><div class="text-emerald-700 font-medium">Pabrik: ' + fmtDateId(r.ata_factory) + '</div></td>' +
       '<td class="tabular-nums text-xs"><div>CN: <strong>' + fmtShortRp(r.china_cost) + '</strong></div><div>ID: <strong>' + fmtShortRp(r.indonesia_cost) + '</strong></div><div class="text-slate-500 mt-0.5">Tot: ' + fmtShortRp(r.total_cost) + '</div></td>' +
       '<td><div class="font-medium text-slate-800 text-xs">' + escHtml(r.emkl_name || '-') + '</div><div class="text-[11px] text-slate-500 tabular-nums">' + escHtml(r.invoice_emkl || '-') + '</div><div class="mt-1">' + renderEmklPill(r) + '</div>' + (r.remark_finance ? '<div class="text-[10px] text-slate-500 italic mt-0.5 max-w-[140px] truncate" title="' + escHtml(r.remark_finance) + '">' + escHtml(r.remark_finance) + '</div>' : '') + '</td>' +
@@ -750,7 +822,10 @@ function renderImportView() {
     return '<div class="cw-card p-4 space-y-3">' +
       '<div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-500 tabular-nums">' + escHtml(r.id_import) + '</span>' + statusBadgeImport(r.status_kedatangan) + '</div>' +
       '<div><div class="font-bold text-slate-900 text-sm">' + escHtml(r.supplier) + '</div><div class="text-xs text-slate-500 tabular-nums">Inv: ' + escHtml(r.invoice) + ' • ' + fmtDateId(r.tgl_invoice) + '</div></div>' +
-      renderChips(r.po_list) +
+      '<div class="space-y-1.5">' +
+        '<div><span class="text-[10px] font-bold text-slate-400 uppercase">PO:</span> ' + renderImportPoChips(r.po_list, poF || q) + '</div>' +
+        '<div><span class="text-[10px] font-bold text-slate-400 uppercase">Kontainer:</span> ' + renderChips(r.kontainer_list, 'bg-indigo-50 text-indigo-700 border border-indigo-200/70') + '</div>' +
+      '</div>' +
       '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">' +
         '<div><div class="text-[11px] text-slate-400">Port &amp; ETA</div><div class="font-semibold text-slate-800">' + escHtml(r.port_tujuan) + ' • ' + fmtDateId(r.eta_port) + '</div></div>' +
         '<div><div class="text-[11px] text-slate-400">Total Biaya</div><div class="font-semibold text-slate-800 tabular-nums">' + fmtShortRp(r.total_cost) + '</div></div>' +
@@ -814,7 +889,8 @@ function openImportDetailModal(id) {
       '<div class="flex justify-between"><span>Invoice</span><strong>' + escHtml(r.invoice) + ' (' + fmtDateId(r.tgl_invoice) + ')</strong></div>' +
       '<div><span class="text-slate-500">Daftar PO:</span><div class="mt-1">' + renderChips(r.po_list) + '</div></div>' +
       '<div class="flex justify-between"><span>BL / Vessel</span><strong>' + escHtml(r.bl_awb) + ' / ' + escHtml(r.vessel) + '</strong></div>' +
-      '<div class="flex justify-between"><span>Kontainer / QTY</span><strong>' + escHtml(r.no_kontainer) + ' (' + r.qty_kemasan + ' ' + escHtml(r.satuan) + ')</strong></div>' +
+      '<div><span class="text-slate-500">Daftar Kontainer (' + (r.kontainer_list || []).length + '):</span><div class="mt-1">' + renderChips(r.kontainer_list, 'bg-indigo-50 text-indigo-700 border border-indigo-200/70') + '</div></div>' +
+      '<div class="flex justify-between"><span>QTY Kemasan</span><strong>' + (r.qty_kemasan || 0) + ' ' + escHtml(r.satuan || '') + '</strong></div>' +
       '<div class="flex justify-between"><span>China / ID Cost</span><strong>' + fmtRp(r.china_cost) + ' / ' + fmtRp(r.indonesia_cost) + '</strong></div>' +
       '<div class="flex justify-between"><span>EMKL / Inv EMKL</span><strong>' + escHtml(r.emkl_name) + ' / ' + escHtml(r.invoice_emkl) + '</strong></div>' +
       '<div class="flex justify-between"><span>Status Bayar EMKL</span>' + renderEmklPill(r) + '</div>' +
@@ -827,8 +903,9 @@ function openImportDetailModal(id) {
 }
 
 function openImportDrawer(id) {
-  const r = id ? APP_STATE.imports.find(function (x) { return x.id_import === id; }) : {};
+  const r = (id ? APP_STATE.imports.find(function (x) { return x.id_import === id; }) : null) || {};
   _formPoChips = (r && r.po_list) ? r.po_list.slice() : [];
+  _formContainerChips = (r && r.kontainer_list) ? r.kontainer_list.slice() : [];
 
   const body =
     '<form id="importForm" class="space-y-4">' +
@@ -842,24 +919,31 @@ function openImportDrawer(id) {
         '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Port Tujuan</label><select name="port_tujuan" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3"><option value="Semarang" ' + (r.port_tujuan === 'Semarang' ? 'selected' : '') + '>Semarang</option><option value="Jakarta" ' + (r.port_tujuan === 'Jakarta' ? 'selected' : '') + '>Jakarta</option></select></div>' +
       '</div>' +
 
-      // Multi-PO Builder
+      // Multi-PO Builder (Dukung Paste Banyak Baris Langsung dari Excel!)
       '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
-        '<div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-800">Daftar PO dalam 1 Invoice (Multi-PO)</span><span class="text-[11px] text-slate-500">Bisa lebih dari 1 PO</span></div>' +
+        '<div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-800">Daftar PO dalam 1 Invoice (Multi-PO)</span><span class="text-[10px] font-semibold text-sky-600">Bisa Paste Banyak Baris Excel</span></div>' +
         '<div id="poChipContainer" class="flex flex-wrap gap-1.5"></div>' +
         '<div class="flex gap-2">' +
-          '<input id="poChipInput" type="text" placeholder="Ketik No PO lalu klik Tambah (mis. PO-2026-019)" class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addPoChip();}" />' +
-          '<button type="button" onclick="addPoChip()" class="h-9 px-3 rounded-lg bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-xs font-semibold">+ Tambah PO</button>' +
+          '<input id="poChipInput" type="text" placeholder="Ketik / Paste banyak PO dari Excel..." class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onpaste="handleBulkChipPaste(event,\'po\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addPoChip();}" />' +
+          '<button type="button" onclick="addPoChip()" class="h-9 px-3 rounded-lg bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-xs font-semibold shrink-0">+ Tambah PO</button>' +
+        '</div>' +
+      '</div>' +
+
+      // Multi-Container Builder (1 Invoice = Banyak Kontainer + Paste Excel!)
+      '<div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200/70 space-y-2">' +
+        '<div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-800">Daftar No Kontainer dalam 1 Invoice</span><span class="text-[10px] font-semibold text-indigo-600">Multi-Kontainer • Bisa Paste Excel</span></div>' +
+        '<div id="ctrChipContainer" class="flex flex-wrap gap-1.5"></div>' +
+        '<div class="flex gap-2">' +
+          '<input id="ctrChipInput" type="text" placeholder="Ketik / Paste banyak No Kontainer..." class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onpaste="handleBulkChipPaste(event,\'ctr\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCtrChip();}" />' +
+          '<button type="button" onclick="addCtrChip()" class="h-9 px-3 rounded-lg bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-semibold shrink-0">+ Kontainer</button>' +
         '</div>' +
       '</div>' +
 
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
         '<div><label class="block text-xs font-semibold text-slate-700 mb-1">BL / AWB</label><input name="bl_awb" value="' + escHtml(r.bl_awb || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
         '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Vessel (Kapal)</label><input name="vessel" value="' + escHtml(r.vessel || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
-        '<div><label class="block text-xs font-semibold text-slate-700 mb-1">No Kontainer</label><input name="no_kontainer" value="' + escHtml(r.no_kontainer || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
-        '<div class="grid grid-cols-2 gap-2">' +
-          '<div><label class="block text-xs font-semibold text-slate-700 mb-1">QTY Kemasan</label><input name="qty_kemasan" type="number" value="' + escHtml(r.qty_kemasan || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
-          '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label><input name="satuan" list="dlSatuan" value="' + escHtml(r.satuan || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
-        '</div>' +
+        '<div><label class="block text-xs font-semibold text-slate-700 mb-1">QTY Kemasan</label><input name="qty_kemasan" type="number" value="' + escHtml(r.qty_kemasan || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
+        '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label><input name="satuan" list="dlSatuan" value="' + escHtml(r.satuan || '') + '" class="w-full h-10 rounded-[10px] border border-slate-200 text-sm px-3" /></div>' +
       '</div>' +
 
       '<div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">' +
@@ -891,13 +975,35 @@ function openImportDrawer(id) {
     '<button type="button" onclick="submitImportForm()" class="h-10 px-5 rounded-[10px] bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-xs font-semibold">Simpan Data Import</button>'
   );
   renderPoChipsUI();
+  renderCtrChipsUI();
+}
+
+function handleBulkChipPaste(ev, kind) {
+  const txt = (ev.clipboardData || window.clipboardData).getData('text');
+  if (!txt || !/[\r\n,;\t|]/.test(txt)) return; // Single value biarkan paste normal
+  ev.preventDefault();
+  const items = txt.split(/[\r\n,;\t|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (kind === 'po') {
+    items.forEach(function (v) { if (_formPoChips.indexOf(v) === -1) _formPoChips.push(v); });
+    renderPoChipsUI();
+    showToast(items.length + ' nomor PO berhasil ditambahkan sekaligus!', 'success');
+  } else {
+    items.forEach(function (v) {
+      const up = v.toUpperCase();
+      if (_formContainerChips.indexOf(up) === -1) _formContainerChips.push(up);
+    });
+    renderCtrChipsUI();
+    showToast(items.length + ' nomor kontainer berhasil ditambahkan sekaligus!', 'success');
+  }
 }
 
 function addPoChip() {
   const inp = document.getElementById('poChipInput');
-  const val = (inp.value || '').trim();
-  if (!val) return;
-  if (_formPoChips.indexOf(val) === -1) _formPoChips.push(val);
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+  raw.split(/[\r\n,;\t|]+/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (val) {
+    if (_formPoChips.indexOf(val) === -1) _formPoChips.push(val);
+  });
   inp.value = '';
   renderPoChipsUI();
 }
@@ -920,10 +1026,22 @@ async function submitImportForm() {
   const form = document.getElementById('importForm');
   if (!form.reportValidity()) return;
   const pendingPo = (document.getElementById('poChipInput').value || '').trim();
-  if (pendingPo) _formPoChips.push(pendingPo);
+  if (pendingPo) {
+    pendingPo.split(/[\r\n,;\t|]+/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (v) {
+      if (_formPoChips.indexOf(v) === -1) _formPoChips.push(v);
+    });
+  }
+  const pendingCtr = (document.getElementById('ctrChipInput').value || '').trim();
+  if (pendingCtr) {
+    pendingCtr.split(/[\r\n,;\t|]+/).map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean).forEach(function (v) {
+      if (_formContainerChips.indexOf(v) === -1) _formContainerChips.push(v);
+    });
+  }
 
   const payload = Object.fromEntries(new FormData(form).entries());
   payload.po_list = _formPoChips;
+  payload.kontainer_list = _formContainerChips;
+  payload.no_kontainer = _formContainerChips.join(' | ');
 
   closeDrawer();
   const res = await ApiClient.call('saveImport', payload);
@@ -1056,16 +1174,16 @@ function openExportDrawer(id) {
 
       // Multi-PO Builder
       '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
-        '<div class="flex justify-between"><span class="text-xs font-bold text-slate-800">Daftar PO dalam 1 Invoice</span><span class="text-[11px] text-slate-500">Multi-PO</span></div>' +
+        '<div class="flex justify-between"><span class="text-xs font-bold text-slate-800">Daftar PO dalam 1 Invoice</span><span class="text-[10px] font-semibold text-sky-600">Bisa Paste Banyak Baris Excel</span></div>' +
         '<div id="poChipContainer" class="flex flex-wrap gap-1.5"></div>' +
-        '<div class="flex gap-2"><input id="poChipInput" type="text" placeholder="Masukkan No PO (mis. PO-EXP-883)" class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addPoChip();}" /><button type="button" onclick="addPoChip()" class="h-9 px-3 rounded-lg bg-[#0EA5E9] text-white text-xs font-semibold">+ Tambah PO</button></div>' +
+        '<div class="flex gap-2"><input id="poChipInput" type="text" placeholder="Ketik / Paste banyak No PO dari Excel..." class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onpaste="handleBulkChipPaste(event,\'po\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addPoChip();}" /><button type="button" onclick="addPoChip()" class="h-9 px-3 rounded-lg bg-[#0EA5E9] text-white text-xs font-semibold">+ Tambah PO</button></div>' +
       '</div>' +
 
       // Multi-Container Builder
       '<div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200/70 space-y-2">' +
-        '<div class="flex justify-between"><span class="text-xs font-bold text-slate-800">Daftar No Kontainer dalam 1 BL</span><span class="text-[11px] text-indigo-600 font-semibold">Multi-Kontainer</span></div>' +
+        '<div class="flex justify-between"><span class="text-xs font-bold text-slate-800">Daftar No Kontainer dalam 1 BL</span><span class="text-[10px] text-indigo-600 font-semibold">Bisa Paste Banyak Baris Excel</span></div>' +
         '<div id="ctrChipContainer" class="flex flex-wrap gap-1.5"></div>' +
-        '<div class="flex gap-2"><input id="ctrChipInput" type="text" placeholder="Masukkan No Kontainer (mis. MSKU902144)" class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCtrChip();}" /><button type="button" onclick="addCtrChip()" class="h-9 px-3 rounded-lg bg-[#6366F1] text-white text-xs font-semibold">+ Tambah Kontainer</button></div>' +
+        '<div class="flex gap-2"><input id="ctrChipInput" type="text" placeholder="Ketik / Paste banyak No Kontainer..." class="flex-1 h-9 rounded-lg border border-slate-200 bg-white text-xs px-3" onpaste="handleBulkChipPaste(event,\'ctr\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCtrChip();}" /><button type="button" onclick="addCtrChip()" class="h-9 px-3 rounded-lg bg-[#6366F1] text-white text-xs font-semibold">+ Kontainer</button></div>' +
       '</div>' +
 
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
@@ -1108,9 +1226,11 @@ function openExportDrawer(id) {
 
 function addCtrChip() {
   const inp = document.getElementById('ctrChipInput');
-  const val = (inp.value || '').trim().toUpperCase();
-  if (!val) return;
-  if (_formContainerChips.indexOf(val) === -1) _formContainerChips.push(val);
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+  raw.split(/[\r\n,;\t|]+/).map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean).forEach(function (val) {
+    if (_formContainerChips.indexOf(val) === -1) _formContainerChips.push(val);
+  });
   inp.value = '';
   renderCtrChipsUI();
 }
