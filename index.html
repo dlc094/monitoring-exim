@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EXIM Monitor — Import, Export &amp; Subcont</title>
+  <meta name="theme-color" content="#0EA5E9" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#F0F9FF', 100: '#E0F2FE', 500: '#0EA5E9', 600: '#0284C7', 700: '#0369A1' },
+            export: { 50: '#F0FDFA', 100: '#CCFBF1', 500: '#14B8A6', 600: '#0D9488' },
+            subcont: { 50: '#EEF2FF', 100: '#E0E7FF', 500: '#6366F1', 600: '#4F46E5' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#F4F7FB] text-[#0F172A] min-h-screen">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 md:left-auto z-[100] flex flex-col gap-2 max-w-sm md:w-96 pointer-events-none"></div>
+
+  <!-- ======================================================================
+       SCREEN 1: LOGIN PAGE (Clearwater EXIM)
+       ====================================================================== -->
+  <section id="loginScreen" class="login-bg min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-[420px] bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-sky-900/5 p-7 md:p-8 relative z-10">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-[#0EA5E9] text-white flex items-center justify-center shadow-lg shadow-sky-500/30 mb-4">
+          <i data-lucide="ship" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Monitoring EXIM</h1>
+        <p class="text-sm text-slate-500 mt-1">Pantau Import, Export &amp; Subcont dalam Satu Tempat</p>
+      </div>
+
+      <!-- Mode Demo Banner (hanya tampil jika GAS_URL kosong) -->
+      <div id="demoModeNotice" class="hidden mb-5 rounded-xl bg-sky-50 border border-sky-200 p-3 text-xs text-sky-800">
+        <div class="font-semibold flex items-center gap-1.5 mb-1">
+          <i data-lucide="sparkles" class="w-4 h-4 text-sky-500"></i>
+          Mode Preview Lokal Aktif
+        </div>
+        <p class="text-sky-700 leading-relaxed">URL Backend GAS belum diisi di <code class="bg-white/80 px-1 rounded">js/config.js</code>. Klik salah satu peran di bawah untuk langsung mencoba seluruh fitur secara instan!</p>
+        <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+          <button type="button" onclick="quickDemoLogin('Admin')" class="py-1.5 px-2 rounded-lg bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-semibold text-xs transition">Admin</button>
+          <button type="button" onclick="quickDemoLogin('Finance')" class="py-1.5 px-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold text-xs transition">Finance</button>
+          <button type="button" onclick="quickDemoLogin('Manajer')" class="py-1.5 px-2 rounded-lg bg-[#6366F1] hover:bg-[#4F46E5] text-white font-semibold text-xs transition">Manajer</button>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username / Email</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginUsername" type="text" required autocomplete="username" placeholder="admin / finance / manajer"
+              class="w-full h-11 pl-10 pr-4 rounded-[10px] border border-slate-300 text-sm focus:border-[#0EA5E9]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password / PIN</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password atau PIN"
+              class="w-full h-11 pl-10 pr-11 rounded-[10px] border border-slate-300 text-sm focus:border-[#0EA5E9]" />
+            <button type="button" id="togglePwdBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="loginError" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+        <button id="loginSubmitBtn" type="submit"
+          class="w-full h-11 rounded-[10px] bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-semibold text-sm shadow-md shadow-sky-500/25 flex items-center justify-center gap-2 transition">
+          <span>Masuk ke Aplikasi</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <div class="mt-6 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-sky-500"></i>
+          Hak Akses Pengguna (RBAC)
+        </div>
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2FE] text-[#0369A1]">Admin</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#CCFBF1] text-[#0F766E]">Finance</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF2FF] text-[#4338CA]">Manajer</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          <strong class="text-slate-700">Admin</strong> kelola operasional &amp; dokumen,
+          <strong class="text-slate-700">Finance</strong> update pembayaran &amp; remark EMKL, dan
+          <strong class="text-slate-700">Manajer</strong> pantau kinerja &amp; terima notifikasi WA otomatis.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 2: MAIN APP SHELL (DESKTOP SIDEBAR + MOBILE BOTTOM NAV)
+       ====================================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex">
+
+    <!-- DESKTOP LEFT SIDEBAR -->
+    <aside class="hidden md:flex flex-col w-[248px] shrink-0 bg-white border-r border-slate-200 fixed inset-y-0 left-0 z-30">
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-xl bg-[#0EA5E9] text-white flex items-center justify-center shadow-sm shadow-sky-500/30 shrink-0">
+          <i data-lucide="ship" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-slate-900 text-base leading-tight truncate">EXIM Monitor</div>
+          <div class="text-[11px] text-slate-500 truncate">Operasional &amp; Bea Cukai</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto custom-scroll">
+        <div class="nav-item active" data-nav="dashboard" onclick="navigateTo('dashboard')">
+          <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i> Dashboard</span>
+        </div>
+        <div class="nav-item" data-nav="import" onclick="navigateTo('import')">
+          <span class="flex items-center gap-3"><i data-lucide="package-plus" class="w-[18px] h-[18px]"></i> Import</span>
+          <span id="badgeNavImport" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E0F2FE] text-[#0369A1] tabular-nums">0</span>
+        </div>
+        <div class="nav-item nav-export" data-nav="export" onclick="navigateTo('export')">
+          <span class="flex items-center gap-3"><i data-lucide="send" class="w-[18px] h-[18px]"></i> Export</span>
+          <span id="badgeNavExport" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#CCFBF1] text-[#0F766E] tabular-nums">0</span>
+        </div>
+        <div class="nav-item nav-finance" data-nav="finance" onclick="navigateTo('finance')">
+          <span class="flex items-center gap-3"><i data-lucide="wallet" class="w-[18px] h-[18px]"></i> Finance EMKL</span>
+          <span id="badgeNavEmkl" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#FEE2E2] text-[#991B1B] tabular-nums">0</span>
+        </div>
+        <div class="nav-item nav-subcont" data-nav="subcont" onclick="navigateTo('subcont')">
+          <span class="flex items-center gap-3"><i data-lucide="file-badge" class="w-[18px] h-[18px]"></i> Subcont</span>
+          <span id="badgeNavSubcont" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#FEF3C7] text-[#92400E] tabular-nums">0</span>
+        </div>
+
+        <div class="my-3 border-t border-slate-100"></div>
+
+        <div class="nav-item" data-nav="docengine" onclick="navigateTo('docengine')">
+          <span class="flex items-center gap-3"><i data-lucide="file-spreadsheet" class="w-[18px] h-[18px]"></i> Report &amp; Template</span>
+        </div>
+        <div id="navSettingsDesktop" class="nav-item" data-nav="settings" onclick="navigateTo('settings')">
+          <span class="flex items-center gap-3"><i data-lucide="settings" class="w-[18px] h-[18px]"></i> Pengaturan &amp; WA</span>
+        </div>
+      </nav>
+
+      <!-- User Profile Footer -->
+      <div class="p-3.5 border-t border-slate-100">
+        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="userAvatarDesktop" class="w-9 h-9 rounded-full bg-[#0EA5E9] text-white font-bold text-xs flex items-center justify-center shrink-0">AD</div>
+            <div class="min-w-0">
+              <div id="userNameDesktop" class="text-xs font-bold text-slate-900 truncate">Admin EXIM</div>
+              <div id="userRoleDesktop" class="text-[11px] font-semibold text-sky-600 truncate">Admin</div>
+            </div>
+          </div>
+          <button type="button" onclick="handleLogout()" title="Keluar" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="flex-1 md:ml-[248px] flex flex-col min-w-0 pb-20 md:pb-6">
+
+      <!-- STICKY TOPBAR (Desktop & Mobile) -->
+      <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 md:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="md:hidden w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0EA5E9] flex items-center justify-center shrink-0">
+            <i data-lucide="ship" class="w-5 h-5"></i>
+          </div>
+          <h2 id="topPageTitle" class="text-lg md:text-xl font-bold text-slate-900 truncate">Dashboard EXIM</h2>
+          <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tersinkron
+          </span>
+        </div>
+
+        <div class="hidden lg:block flex-1 max-w-md mx-4">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="globalSearchInput" type="text" placeholder="Cari cepat PO, Invoice, BL, Kontainer, SKEP..."
+              class="w-full h-10 pl-10 pr-4 rounded-full bg-slate-100 border-transparent text-sm focus:bg-white focus:border-[#0EA5E9]" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="refreshAllData(true)" title="Segarkan Data"
+            class="h-9 px-3 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Sync</span>
+          </button>
+
+          <button type="button" onclick="openAlertsModal()" title="Peringatan Aktif"
+            class="relative w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="topAlertBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">0</span>
+          </button>
+
+          <button type="button" onclick="handleLogout()" class="md:hidden w-9 h-9 rounded-full border border-slate-200 bg-white text-slate-500 flex items-center justify-center">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN DYNAMIC VIEWS -->
+      <main class="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- ================================================================
+             VIEW 1: EXECUTIVE DASHBOARD
+             ================================================================ -->
+        <section id="view-dashboard" class="view-section active space-y-5">
+          <!-- KPI Grid -->
+          <div id="dashboardKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5"></div>
+
+          <!-- Dual Priority Alerts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+            <!-- SKEP <= 14 Hari -->
+            <div class="cw-card border-l-4 border-l-amber-500 p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2 mb-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  </span>
+                  <h3 class="text-sm md:text-base font-bold text-slate-900">Peringatan SKEP BC &le; <span id="lblSkepDays">14</span> Hari</h3>
+                </div>
+                <button type="button" onclick="navigateTo('subcont', { alertOnly: true })" class="text-xs font-semibold text-sky-600 hover:text-sky-700 whitespace-nowrap">Lihat Semua &rarr;</button>
+              </div>
+              <div id="dashAlertSkepList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- EMKL Overdue > 30 Hari -->
+            <div class="cw-card border-l-4 border-l-red-500 p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2 mb-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+                    <i data-lucide="clock-alert" class="w-4 h-4"></i>
+                  </span>
+                  <h3 class="text-sm md:text-base font-bold text-slate-900">Tagihan EMKL Overdue &gt; <span id="lblEmklDays">30</span> Hari</h3>
+                </div>
+                <button type="button" onclick="navigateTo('finance', { tab: 'overdue' })" class="text-xs font-semibold text-sky-600 hover:text-sky-700 whitespace-nowrap">Update Finance &rarr;</button>
+              </div>
+              <div id="dashAlertEmklList" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Charts (2x2 Desktop / 1-col Mobile) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+            <div class="cw-card p-4 md:p-5">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm md:text-base font-bold text-slate-900">Jumlah Shipment per Bulan</h3>
+                  <p class="text-xs text-slate-500">Perbandingan volume Import vs Export</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0EA5E9]"></span> Import</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#14B8A6]"></span> Export</span>
+                </div>
+              </div>
+              <div class="h-[240px] relative"><canvas id="chartShipments"></canvas></div>
+            </div>
+
+            <div class="cw-card p-4 md:p-5">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm md:text-base font-bold text-slate-900">Tren Biaya Import</h3>
+                  <p class="text-xs text-slate-500">Perbandingan China Cost vs Indonesia Cost</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#6366F1]"></span> China</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span> Indonesia</span>
+                </div>
+              </div>
+              <div class="h-[240px] relative"><canvas id="chartImportCosts"></canvas></div>
+            </div>
+
+            <div class="cw-card p-4 md:p-5">
+              <div class="mb-3">
+                <h3 class="text-sm md:text-base font-bold text-slate-900">Rasio Status Subcont (7 Tahap)</h3>
+                <p class="text-xs text-slate-500">Distribusi kontrak subcont dari Proses KK s.d. Selesai</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div class="h-[210px] relative"><canvas id="chartSubcontStatus"></canvas></div>
+                <div id="legendSubcont" class="space-y-1.5 text-xs"></div>
+              </div>
+            </div>
+
+            <div class="cw-card p-4 md:p-5">
+              <div class="mb-3">
+                <h3 class="text-sm md:text-base font-bold text-slate-900">Rasio Pembayaran EMKL</h3>
+                <p class="text-xs text-slate-500">Status pelunasan invoice vendor EMKL (Import &amp; Export)</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div class="h-[210px] relative"><canvas id="chartEmklStatus"></canvas></div>
+                <div id="legendEmkl" class="space-y-2 text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: MONITORING IMPORT
+             ================================================================ -->
+        <section id="view-import" class="view-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E0F2FE] text-[#0369A1]">Modul Import</span>
+                <span id="importCountPill" class="text-xs font-semibold text-slate-500 tabular-nums">0 data</span>
+              </div>
+              <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">Monitoring Import</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openUploadTemplateModal('IMPORT')" class="admin-only h-9 px-3 rounded-[10px] border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Excel
+              </button>
+              <button type="button" onclick="exportModuleExcel('IMPORT')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Excel
+              </button>
+              <button type="button" onclick="exportModulePdf('IMPORT')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-red-500"></i> PDF
+              </button>
+              <button type="button" onclick="openImportDrawer()" class="admin-only h-9 px-4 rounded-[10px] bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-xs font-semibold shadow-sm shadow-sky-500/25 flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Import
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="cw-card p-3.5 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="impSearch" type="text" oninput="renderImportView()" placeholder="Cari PO, Invoice, BL/AWB, Supplier, Kontainer, No Aju..."
+                class="w-full h-10 pl-9 pr-3 rounded-[10px] border border-slate-200 text-sm focus:border-[#0EA5E9]" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="impFilterStatus" onchange="renderImportView()" class="h-10 rounded-[10px] border border-slate-200 text-xs font-semibold text-slate-700 px-3">
+                <option value="">Semua Status</option>
+                <option value="Persiapan">Persiapan</option>
+                <option value="On Vessel">On Vessel</option>
+                <option value="Tiba di Port">Tiba di Port</option>
+                <option value="Tiba di Pabrik">Tiba di Pabrik</option>
+              </select>
+              <div class="inline-flex rounded-[10px] bg-slate-100 p-1 text-xs font-semibold">
+                <button type="button" data-port="" onclick="setImportPortFilter('')" class="imp-port-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm">Semua Port</button>
+                <button type="button" data-port="Semarang" onclick="setImportPortFilter('Semarang')" class="imp-port-btn px-2.5 py-1 rounded-lg text-slate-600">Semarang</button>
+                <button type="button" data-port="Jakarta" onclick="setImportPortFilter('Jakarta')" class="imp-port-btn px-2.5 py-1 rounded-lg text-slate-600">Jakarta</button>
+              </div>
+              <select id="impFilterEmkl" onchange="renderImportView()" class="h-10 rounded-[10px] border border-slate-200 text-xs font-semibold text-slate-700 px-3">
+                <option value="">Semua EMKL</option>
+                <option value="overdue">Overdue &gt; 30 Hari</option>
+                <option value="Belum Dibayar">Belum Dibayar</option>
+                <option value="Sudah Dibayar">Sudah Dibayar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block cw-card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll max-h-[68vh]">
+              <table class="exim-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; Status</th>
+                    <th>Supplier &amp; Invoice</th>
+                    <th>Multi-PO</th>
+                    <th>BL / Vessel / Kontainer</th>
+                    <th>Port &amp; Kedatangan</th>
+                    <th>Biaya (CN / ID)</th>
+                    <th>EMKL &amp; Finance</th>
+                    <th>BC Dokumen</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="importTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div id="importMobileList" class="md:hidden space-y-3"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: MONITORING EXPORT
+             ================================================================ -->
+        <section id="view-export" class="view-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#CCFBF1] text-[#0F766E]">Modul Export</span>
+                <span id="exportCountPill" class="text-xs font-semibold text-slate-500 tabular-nums">0 data</span>
+              </div>
+              <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">Monitoring Export</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openUploadTemplateModal('EXPORT')" class="admin-only h-9 px-3 rounded-[10px] border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Excel
+              </button>
+              <button type="button" onclick="exportModuleExcel('EXPORT')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Excel
+              </button>
+              <button type="button" onclick="exportModulePdf('EXPORT')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-red-500"></i> PDF
+              </button>
+              <button type="button" onclick="openExportDrawer()" class="admin-only h-9 px-4 rounded-[10px] bg-[#14B8A6] hover:bg-[#0D9488] text-white text-xs font-semibold shadow-sm shadow-teal-500/25 flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Export
+              </button>
+            </div>
+          </div>
+
+          <!-- Mini Status KPI Strip -->
+          <div id="exportMiniKpi" class="grid grid-cols-3 gap-3"></div>
+
+          <!-- Filter Bar -->
+          <div class="cw-card p-3.5 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="expSearch" type="text" oninput="renderExportView()" placeholder="Cari PO, Invoice, Customer, Brand, BL, Kontainer, No Aju..."
+                class="w-full h-10 pl-9 pr-3 rounded-[10px] border border-slate-200 text-sm focus:border-[#14B8A6]" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="expFilterStatus" onchange="renderExportView()" class="h-10 rounded-[10px] border border-slate-200 text-xs font-semibold text-slate-700 px-3">
+                <option value="">Semua Status</option>
+                <option value="Belum Export">Belum Export</option>
+                <option value="Sudah Export">Sudah Export</option>
+                <option value="Tiba di POD">Tiba di POD</option>
+              </select>
+              <select id="expFilterEmkl" onchange="renderExportView()" class="h-10 rounded-[10px] border border-slate-200 text-xs font-semibold text-slate-700 px-3">
+                <option value="">Semua EMKL</option>
+                <option value="overdue">Overdue &gt; 30 Hari</option>
+                <option value="Belum Dibayar">Belum Dibayar</option>
+                <option value="Sudah Dibayar">Sudah Dibayar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block cw-card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll max-h-[68vh]">
+              <table class="exim-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; Status</th>
+                    <th>Invoice, Customer &amp; Brand</th>
+                    <th>Multi-PO</th>
+                    <th>BL &amp; Multi-Kontainer</th>
+                    <th>Vessel &amp; POL &rarr; POD</th>
+                    <th>Jadwal Export</th>
+                    <th>EMKL &amp; Finance</th>
+                    <th>BC Dokumen</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="exportTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div id="exportMobileList" class="md:hidden space-y-3"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: FINANCE EMKL PAYMENT MONITORING
+             ================================================================ -->
+        <section id="view-finance" class="view-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#047857]">Modul Finance</span>
+                <span class="text-xs text-slate-500">Pemantauan &amp; Remark Pembayaran Tagihan EMKL</span>
+              </div>
+              <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">Finance — Tagihan EMKL</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportModuleExcel('EMKL')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Unduh Excel EMKL
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Strip Finance -->
+          <div id="financeKpiGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+
+          <!-- Filter Tabs -->
+          <div class="cw-card p-3.5 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button type="button" data-ftab="all" onclick="setFinanceTab('all')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0EA5E9] text-white whitespace-nowrap">Semua</button>
+              <button type="button" data-ftab="overdue" onclick="setFinanceTab('overdue')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Overdue &gt; 30 Hari</button>
+              <button type="button" data-ftab="unpaid" onclick="setFinanceTab('unpaid')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Belum Dibayar</button>
+              <button type="button" data-ftab="paid" onclick="setFinanceTab('paid')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Sudah Dibayar</button>
+              <button type="button" data-ftab="IMPORT" onclick="setFinanceTab('IMPORT')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Import</button>
+              <button type="button" data-ftab="EXPORT" onclick="setFinanceTab('EXPORT')" class="fin-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Export</button>
+            </div>
+            <div class="relative md:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="finSearch" type="text" oninput="renderFinanceView()" placeholder="Cari EMKL, Inv EMKL, Invoice..."
+                class="w-full h-9 pl-9 pr-3 rounded-[10px] border border-slate-200 text-sm focus:border-[#10B981]" />
+            </div>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block cw-card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll max-h-[65vh]">
+              <table class="exim-table">
+                <thead>
+                  <tr>
+                    <th>Modul &amp; Ref</th>
+                    <th>Nama EMKL</th>
+                    <th>Invoice EMKL &amp; Tanggal</th>
+                    <th>Umur Tagihan</th>
+                    <th>Status Bayar</th>
+                    <th>Tgl Bayar &amp; Remark Finance</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="financeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div id="financeMobileList" class="md:hidden space-y-3"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: MONITORING SUBCONT (7-STAGE PIPELINE)
+             ================================================================ -->
+        <section id="view-subcont" class="view-section space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EEF2FF] text-[#4338CA]">Modul Subcont</span>
+                <span id="subcontCountPill" class="text-xs font-semibold text-slate-500 tabular-nums">0 kontrak</span>
+              </div>
+              <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">Monitoring Subcont &amp; SKEP BC</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openUploadTemplateModal('SUBCONT')" class="admin-only h-9 px-3 rounded-[10px] border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Excel
+              </button>
+              <button type="button" onclick="exportModuleExcel('SUBCONT')" class="h-9 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Excel
+              </button>
+              <button type="button" onclick="openSubcontDrawer()" class="admin-only h-9 px-4 rounded-[10px] bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-semibold shadow-sm shadow-indigo-500/25 flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Subcont
+              </button>
+            </div>
+          </div>
+
+          <!-- 7-Stage Pipeline Bar -->
+          <div class="cw-card p-3.5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5 text-indigo-500"></i> Pipeline 7-Tahap Subcont
+              </span>
+              <button type="button" id="subStageResetBtn" onclick="setSubcontStageFilter('')" class="hidden text-xs font-semibold text-indigo-600 hover:underline">Tampilkan Semua</button>
+            </div>
+            <div id="subcontPipelineStrip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+          </div>
+
+          <!-- Search & H-14 Filter -->
+          <div class="cw-card p-3.5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="subSearch" type="text" oninput="renderSubcontView()" placeholder="Cari Kontrak Kerja, PO, Penerima Subcont, No SKEP BC, No BPJ..."
+                class="w-full h-10 pl-9 pr-3 rounded-[10px] border border-slate-200 text-sm focus:border-[#6366F1]" />
+            </div>
+            <button type="button" id="btnFilterSkepAlert" onclick="toggleSubcontAlertFilter()"
+              class="h-10 px-3.5 rounded-[10px] border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+              <span>SKEP Jatuh Tempo &le; 14 Hari</span>
+            </button>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block cw-card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll max-h-[65vh]">
+              <table class="exim-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; Kontrak Kerja</th>
+                    <th>Penerima &amp; Pekerjaan</th>
+                    <th>Nilai Jaminan</th>
+                    <th>SKEP BC &amp; Jatuh Tempo</th>
+                    <th>Custombond &amp; BPJ</th>
+                    <th>Status 7-Tahap</th>
+                    <th>Penarikan &amp; Ambil</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="subcontTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div id="subcontMobileList" class="md:hidden space-y-3"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: DOC ENGINE — REPORT RESMI, DOWNLOAD & UPLOAD TEMPLATE
+             ================================================================ -->
+        <section id="view-docengine" class="view-section space-y-5">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">GAS Doc Engine</span>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1">Pusat Report Resmi &amp; Import Template</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Unduh laporan resmi ber-nomor &amp; QR verifikasi HMAC, kelola template Google Docs/Sheets, serta upload template Excel untuk import data massal.</p>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="flex gap-2 border-b border-slate-200 pb-2 overflow-x-auto no-scrollbar">
+            <button type="button" data-detab="reports" onclick="setDocEngineTab('reports')" class="de-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0EA5E9] text-white whitespace-nowrap">1. Download Report &amp; Template Excel</button>
+            <button type="button" data-detab="upload" onclick="setDocEngineTab('upload')" class="de-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">2. Upload Template &amp; Bulk Import</button>
+            <button type="button" data-detab="templates" onclick="setDocEngineTab('templates')" class="de-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">3. Template Scanner ({{...}}) &amp; QR</button>
+            <button type="button" data-detab="verify" onclick="setDocEngineTab('verify')" class="de-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">4. Verifikasi Kode QR</button>
+          </div>
+
+          <div id="deTabContent"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: SETTINGS, WHATSAPP CENTER, MASTER DATA & MIGRASI DB
+             ================================================================ -->
+        <section id="view-settings" class="view-section space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h1 class="text-xl md:text-2xl font-bold text-slate-900">Pengaturan, WhatsApp &amp; Migrasi Database</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola Fonnte API (Script Properties), jadwal trigger 08:00 WIB, Master Data, Pengguna, dan Migrasi Spreadsheet.</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Script Properties Aman
+            </span>
+          </div>
+
+          <div class="flex gap-2 border-b border-slate-200 pb-2 overflow-x-auto no-scrollbar">
+            <button type="button" data-stab="wa" onclick="setSettingsTab('wa')" class="set-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0EA5E9] text-white whitespace-nowrap">Notifikasi WhatsApp</button>
+            <button type="button" data-stab="master" onclick="setSettingsTab('master')" class="set-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Master Data</button>
+            <button type="button" data-stab="users" onclick="setSettingsTab('users')" class="set-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Manajemen Pengguna</button>
+            <button type="button" data-stab="migrasi" onclick="setSettingsTab('migrasi')" class="set-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Migrasi Database</button>
+          </div>
+
+          <div id="settingsTabContent"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px) -->
+    <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 py-1.5 grid grid-cols-5 gap-1">
+      <button type="button" data-mnav="dashboard" onclick="navigateTo('dashboard')" class="mobile-nav-btn active">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dashboard</span>
+      </button>
+      <button type="button" data-mnav="import" onclick="navigateTo('import')" class="mobile-nav-btn">
+        <i data-lucide="package-plus" class="w-5 h-5"></i><span>Import</span>
+      </button>
+      <button type="button" data-mnav="export" onclick="navigateTo('export')" class="mobile-nav-btn">
+        <i data-lucide="send" class="w-5 h-5"></i><span>Export</span>
+      </button>
+      <button type="button" data-mnav="subcont" onclick="navigateTo('subcont')" class="mobile-nav-btn">
+        <i data-lucide="file-badge" class="w-5 h-5"></i><span>Subcont</span>
+      </button>
+      <button type="button" data-mnav="more" onclick="openMobileMoreMenu()" class="mobile-nav-btn">
+        <i data-lucide="more-horizontal" class="w-5 h-5"></i><span>Lainnya</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       REUSABLE RIGHT SLIDE-OVER DRAWER (Import / Export / Subcont / Finance)
+       ====================================================================== -->
+  <div id="appDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex justify-end">
+    <div class="drawer-panel w-full max-w-xl bg-white h-full shadow-2xl flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <div id="drawerKicker" class="text-[11px] font-bold uppercase tracking-wider text-sky-600">Formulir</div>
+          <h3 id="drawerTitle" class="text-lg font-bold text-slate-900">Detail</h3>
+        </div>
+        <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="drawerBody" class="flex-1 overflow-y-auto custom-scroll p-5"></div>
+      <div id="drawerFooter" class="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       REUSABLE CENTER MODAL (Quick Update Arrival / Alerts / Mobile More)
+       ====================================================================== -->
+  <div id="appModalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-box w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div id="modalHeader"></div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 max-h-[75vh] overflow-y-auto custom-scroll"></div>
+      <div id="modalFooter" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/doc-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
