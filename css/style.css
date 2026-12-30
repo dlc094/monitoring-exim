@@ -1,9 +1,10 @@
 /* ==========================================================================
-   CLEARWATER EXIM — Design System & Zero-Lag Responsive Styles
+   CLEARWATER EXIM — Design System, Dark Mode & Zero-Lag Responsive Styles
    ========================================================================== */
 :root {
   --bg-canvas: #F4F7FB;
   --surface: #FFFFFF;
+  --surface-subtle: #F8FAFC;
   --primary: #0EA5E9;
   --primary-hover: #0284C7;
   --primary-soft: #E0F2FE;
@@ -22,6 +23,16 @@
   --border-subtle: #E2E8F0;
 }
 
+html.dark {
+  --bg-canvas: #0B1120;
+  --surface: #111827;
+  --surface-subtle: #1E293B;
+  --text-primary: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border-subtle: #293548;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -30,11 +41,12 @@
 html, body {
   margin: 0;
   padding: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .tabular-nums {
@@ -47,18 +59,26 @@ html, body {
   position: relative;
 }
 
+html.dark .login-bg {
+  background: linear-gradient(135deg, #082F49 0%, #0B1120 55%, #042F2E 100%);
+}
+
 /* Soft Card Elevation */
 .cw-card {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+html.dark .cw-card {
+  box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
 .cw-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px -4px rgba(14, 165, 233, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 10px 24px -4px rgba(14, 165, 233, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
 }
 
 /* Sidebar Nav Item */
@@ -108,6 +128,30 @@ html, body {
   border-left-color: #10B981;
 }
 
+html.dark .nav-item {
+  color: #94A3B8;
+}
+html.dark .nav-item:hover {
+  background-color: #1E293B;
+  color: #F8FAFC;
+}
+html.dark .nav-item.active {
+  background-color: rgba(14, 165, 233, 0.18);
+  color: #38BDF8;
+}
+html.dark .nav-item.active.nav-export {
+  background-color: rgba(20, 184, 166, 0.18);
+  color: #2DD4BF;
+}
+html.dark .nav-item.active.nav-subcont {
+  background-color: rgba(99, 102, 241, 0.22);
+  color: #A5B4FC;
+}
+html.dark .nav-item.active.nav-finance {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #34D399;
+}
+
 /* Mobile Bottom Nav */
 .mobile-nav-btn {
   display: flex;
@@ -128,6 +172,14 @@ html, body {
   background-color: #E0F2FE;
 }
 
+html.dark .mobile-nav-btn {
+  color: #94A3B8;
+}
+html.dark .mobile-nav-btn.active {
+  color: #38BDF8;
+  background-color: rgba(14, 165, 233, 0.18);
+}
+
 /* Custom Scrollbar */
 .custom-scroll::-webkit-scrollbar {
   width: 6px;
@@ -145,6 +197,13 @@ html, body {
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
+}
+
+html.dark .custom-scroll::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+html.dark .custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 
 /* Sticky Table Header & Clean Row Hover */
@@ -184,6 +243,32 @@ html, body {
 
 .exim-table tbody tr:hover {
   background-color: #F0F9FF;
+}
+
+html.dark .exim-table thead th {
+  background: #1E293B;
+  color: #94A3B8;
+  border-bottom-color: #334155;
+}
+html.dark .exim-table tbody td {
+  color: #E2E8F0;
+  border-bottom-color: #1E293B;
+}
+html.dark .exim-table tbody tr:hover {
+  background-color: rgba(14, 165, 233, 0.09);
+}
+
+/* Subcont 7-stage status select fix (prevent clipping under @tailwindcss/forms) */
+.subcont-stage-select {
+  min-width: 190px;
+  width: 100%;
+  padding: 6px 32px 6px 10px !important;
+  line-height: 1.35 !important;
+  height: auto !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  white-space: nowrap;
 }
 
 /* Drawer & Modal Animations */
@@ -254,6 +339,129 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
   scrollbar-width: none;
 }
 
+/* ==========================================================================
+   COMPREHENSIVE DARK MODE OVERRIDES (Covers Static + Dynamic Rendered Views)
+   ========================================================================== */
+html.dark body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
+}
+
+html.dark aside,
+html.dark #mobileBottomNav,
+html.dark .drawer-panel,
+html.dark .modal-box {
+  background-color: #111827 !important;
+  border-color: #293548 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark header {
+  background-color: rgba(17, 24, 39, 0.94) !important;
+  border-color: #293548 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70 {
+  background-color: #1A2333 !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #243247 !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-300 {
+  border-color: #293548 !important;
+}
+
+html.dark .text-slate-900 { color: #F8FAFC !important; }
+html.dark .text-slate-800 { color: #E2E8F0 !important; }
+html.dark .text-slate-700 { color: #CBD5E1 !important; }
+html.dark .text-slate-600 { color: #94A3B8 !important; }
+html.dark .text-slate-500 { color: #94A3B8 !important; }
+html.dark .text-slate-400 { color: #64748B !important; }
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748B !important;
+}
+
+html.dark input:disabled,
+html.dark select:disabled,
+html.dark textarea:disabled {
+  background-color: #1E293B !important;
+  color: #64748B !important;
+  border-color: #293548 !important;
+}
+
+/* Soft tinted surfaces in dark mode */
+html.dark .bg-sky-50, html.dark .bg-sky-50\/50, html.dark .bg-sky-50\/40 { background-color: rgba(14, 165, 233, 0.14) !important; }
+html.dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.14) !important; }
+html.dark .bg-indigo-50, html.dark .bg-indigo-50\/50 { background-color: rgba(99, 102, 241, 0.16) !important; }
+html.dark .bg-emerald-50, html.dark .bg-emerald-50\/50 { background-color: rgba(16, 185, 129, 0.15) !important; }
+html.dark .bg-amber-50, html.dark .bg-amber-50\/50, html.dark .bg-amber-50\/40 { background-color: rgba(245, 158, 11, 0.15) !important; }
+html.dark .bg-red-50, html.dark .bg-red-50\/30 { background-color: rgba(239, 68, 68, 0.15) !important; }
+html.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.16) !important; }
+
+html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.22) !important; }
+html.dark .bg-teal-100 { background-color: rgba(20, 184, 166, 0.22) !important; }
+html.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.24) !important; }
+html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
+html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.24) !important; }
+html.dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.24) !important; }
+html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.24) !important; }
+
+html.dark .text-sky-800, html.dark .text-sky-700 { color: #38BDF8 !important; }
+html.dark .text-teal-800, html.dark .text-teal-700 { color: #2DD4BF !important; }
+html.dark .text-indigo-800, html.dark .text-indigo-700 { color: #A5B4FC !important; }
+html.dark .text-emerald-900, html.dark .text-emerald-800, html.dark .text-emerald-700 { color: #34D399 !important; }
+html.dark .text-amber-900, html.dark .text-amber-800, html.dark .text-amber-700 { color: #FBBF24 !important; }
+html.dark .text-red-800, html.dark .text-red-700 { color: #FCA5A5 !important; }
+html.dark .text-purple-800, html.dark .text-purple-700 { color: #D8B4FE !important; }
+
+html.dark .border-sky-200, html.dark .border-sky-300 { border-color: rgba(56, 189, 248, 0.35) !important; }
+html.dark .border-teal-200, html.dark .border-teal-300 { border-color: rgba(45, 212, 191, 0.35) !important; }
+html.dark .border-indigo-200, html.dark .border-indigo-200\/70 { border-color: rgba(129, 140, 248, 0.35) !important; }
+html.dark .border-emerald-200, html.dark .border-emerald-300 { border-color: rgba(52, 211, 153, 0.35) !important; }
+html.dark .border-amber-200, html.dark .border-amber-300 { border-color: rgba(251, 191, 36, 0.35) !important; }
+html.dark .border-red-200 { border-color: rgba(248, 113, 113, 0.35) !important; }
+
+/* Finance Editable Highlight in Restricted Mode */
+.finance-highlight-box {
+  background: #ECFDF5;
+  border: 1.5px solid #10B981;
+  border-radius: 12px;
+  padding: 12px;
+}
+html.dark .finance-highlight-box {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
 /* Print / PDF Styling */
 @media print {
   aside, header, #mobileBottomNav, .no-print {
@@ -261,6 +469,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
   }
   body, main {
     background: #FFFFFF !important;
+    color: #0F172A !important;
     padding: 0 !important;
     margin: 0 !important;
   }

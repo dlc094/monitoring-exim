@@ -12,8 +12,8 @@
 
 const EXIM_STORAGE_TOKEN = 'exim_session_token_v2';
 const EXIM_STORAGE_USER = 'exim_session_user_v2';
-const EXIM_STORAGE_CACHE = 'exim_boot_swr_v2';
-const EXIM_DEMO_DB_KEY = 'exim_demo_db_v2';
+const EXIM_STORAGE_CACHE = 'exim_boot_swr_v3';
+const EXIM_DEMO_DB_KEY = 'exim_demo_db_v3';
 
 const ApiClient = (function () {
   const _inflight = {};
@@ -138,7 +138,7 @@ const DemoEngine = (function () {
           qty_kemasan: 420, satuan: 'Carton', atd_supplier: daysFromToday(-14), port_tujuan: 'Semarang',
           eta_port: daysFromToday(3), ata_port: '', ata_factory: '',
           china_cost: 142500000, indonesia_cost: 18450000, emkl_name: 'PT Samudera Jaya',
-          invoice_emkl: 'EMKL/26/01-118', tgl_invoice_emkl: daysFromToday(-41),
+          invoice_emkl: 'EMKL/26/01-118', tgl_invoice_emkl: daysFromToday(-20), due_date_emkl: daysFromToday(-5),
           status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: 'Menunggu faktur pajak revisi',
           bc_no_aju: '000020-010293-20260114-000112', bc_no_daftar: '441092', bc_tgl_daftar: daysFromToday(-5),
           notes: 'Prioritas produksi lini 2', link_dokumen: '', updated_at: today + ' 09:15:00', updated_by: 'Admin EXIM'
@@ -150,7 +150,7 @@ const DemoEngine = (function () {
           qty_kemasan: 18, satuan: 'Pallet', atd_supplier: daysFromToday(-26), port_tujuan: 'Jakarta',
           eta_port: daysFromToday(-4), ata_port: daysFromToday(-3), ata_factory: '',
           china_cost: 228000000, indonesia_cost: 24100000, emkl_name: 'PT Pelindo Logistik',
-          invoice_emkl: 'EMKL/26/01-012', tgl_invoice_emkl: daysFromToday(-34),
+          invoice_emkl: 'EMKL/26/01-012', tgl_invoice_emkl: daysFromToday(-14), due_date_emkl: daysFromToday(-2),
           status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: 'Antre jadwal transfer Jumat',
           bc_no_aju: '000020-010293-20260102-000088', bc_no_daftar: '439810', bc_tgl_daftar: daysFromToday(-6),
           notes: 'SPPB sudah terbit, siap trucking', link_dokumen: '', updated_at: today + ' 08:40:00', updated_by: 'Admin EXIM'
@@ -162,7 +162,7 @@ const DemoEngine = (function () {
           qty_kemasan: 850, satuan: 'Roll', atd_supplier: daysFromToday(-35), port_tujuan: 'Semarang',
           eta_port: daysFromToday(-15), ata_port: daysFromToday(-14), ata_factory: daysFromToday(-10),
           china_cost: 96400000, indonesia_cost: 12800000, emkl_name: 'PT Samudera Jaya',
-          invoice_emkl: 'EMKL/26/01-005', tgl_invoice_emkl: daysFromToday(-18),
+          invoice_emkl: 'EMKL/26/01-005', tgl_invoice_emkl: daysFromToday(-18), due_date_emkl: daysFromToday(-4),
           status_bayar_emkl: 'Sudah Dibayar', tgl_bayar_emkl: daysFromToday(-6), remark_finance: 'Lunas via BCA #99210',
           bc_no_aju: '000020-010293-20251228-000041', bc_no_daftar: '431201', bc_tgl_daftar: daysFromToday(-16),
           notes: 'Diterima gudang bahan baku lengkap', link_dokumen: '', updated_at: today + ' 07:30:00', updated_by: 'Finance'
@@ -188,7 +188,7 @@ const DemoEngine = (function () {
           port_loading: 'Tanjung Emas (SRG)', port_destination: 'Tokyo (TYO)', forwarding: 'PT Nippon Express ID',
           delivery_date: daysFromToday(-1), etd_pol: daysFromToday(2), atd_pol: '', perkiraan_export: daysFromToday(2),
           eta_pod: daysFromToday(14), ata_pod: '', emkl_name: 'PT Nusantara Cargo',
-          invoice_emkl: 'EMKL-EXP/26/094', tgl_invoice_emkl: daysFromToday(-36),
+          invoice_emkl: 'EMKL-EXP/26/094', tgl_invoice_emkl: daysFromToday(-16), due_date_emkl: daysFromToday(-3),
           status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: 'Menunggu verifikasi biaya THC',
           bc_no_aju: '000030-010293-20260118-000301', bc_no_daftar: '551029', bc_tgl_daftar: daysFromToday(-2),
           link_dokumen: '', updated_at: today + ' 10:05:00', updated_by: 'Admin EXIM'
@@ -200,7 +200,7 @@ const DemoEngine = (function () {
           port_loading: 'Tanjung Priok (JKT)', port_destination: 'Barcelona (BCN)', forwarding: 'DHL Global Forwarding',
           delivery_date: daysFromToday(-10), etd_pol: daysFromToday(-7), atd_pol: daysFromToday(-7), perkiraan_export: daysFromToday(-7),
           eta_pod: daysFromToday(18), ata_pod: '', emkl_name: 'PT Samudera Jaya',
-          invoice_emkl: 'EMKL-EXP/26/088', tgl_invoice_emkl: daysFromToday(-12),
+          invoice_emkl: 'EMKL-EXP/26/088', tgl_invoice_emkl: daysFromToday(-5), due_date_emkl: daysFromToday(9),
           status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: 'Invoice baru diterima',
           bc_no_aju: '000030-010293-20260110-000284', bc_no_daftar: '549881', bc_tgl_daftar: daysFromToday(-9),
           link_dokumen: '', updated_at: today + ' 09:00:00', updated_by: 'Admin EXIM'
@@ -222,7 +222,7 @@ const DemoEngine = (function () {
         {
           id_subcont: 'SUB-2026-0001', kontrak_kerja: 'KK-2026/001/SUB', tgl_kontrak: daysFromToday(-45), po: 'PO-SUB-101',
           penerima_subcont: 'PT Karya Logam Mandiri', jenis_pekerjaan: 'CNC Machining & Surface Treatment',
-          nilai_jaminan: 245000000, no_skep_bc: 'SKEP-104/WBC.09/2026', tgl_skep_bc: daysFromToday(-40),
+          nilai_jaminan: 245000000, nilai_premi: 3675000, no_skep_bc: 'SKEP-104/WBC.09/2026', tgl_skep_bc: daysFromToday(-40),
           jatuh_tempo_skep: daysFromToday(2), no_custombond: 'CB-998120', no_bpj: 'BPJ-00891/2026',
           jatuh_tempo_bpj: daysFromToday(9), status_subcont: 'Running', tgl_penarikan: '', tgl_ambil_jaminan: '',
           link_dokumen: '', updated_at: today + ' 08:10:00', updated_by: 'Admin EXIM'
@@ -230,7 +230,7 @@ const DemoEngine = (function () {
         {
           id_subcont: 'SUB-2026-0002', kontrak_kerja: 'KK-2026/004/SUB', tgl_kontrak: daysFromToday(-38), po: 'PO-SUB-104',
           penerima_subcont: 'CV Presisi Jaya Abadi', jenis_pekerjaan: 'Perakitan Sub-Assembly Elektronik',
-          nilai_jaminan: 180500000, no_skep_bc: 'SKEP-118/WBC.09/2026', tgl_skep_bc: daysFromToday(-33),
+          nilai_jaminan: 180500000, nilai_premi: 2707500, no_skep_bc: 'SKEP-118/WBC.09/2026', tgl_skep_bc: daysFromToday(-33),
           jatuh_tempo_skep: daysFromToday(12), no_custombond: 'CB-998145', no_bpj: 'BPJ-00912/2026',
           jatuh_tempo_bpj: daysFromToday(19), status_subcont: 'Siap Tarik Jaminan', tgl_penarikan: '', tgl_ambil_jaminan: '',
           link_dokumen: '', updated_at: today + ' 08:05:00', updated_by: 'Admin EXIM'
@@ -286,6 +286,7 @@ const DemoEngine = (function () {
         { id: 'MST-15', kategori: 'Penerima Subcont', nilai: 'PT Karya Logam Mandiri' }
       ],
       users: [
+        { username: 'owner', nama: 'Owner Superuser', role: 'Owner', email: 'owner@perusahaan.co.id', whatsapp: '6281100000001', alert_skep: true, alert_emkl: true, aktif: true },
         { username: 'admin', nama: 'Budi Santoso', role: 'Admin', email: 'admin@perusahaan.co.id', whatsapp: '6281123456789', alert_skep: true, alert_emkl: true, aktif: true },
         { username: 'finance', nama: 'Siti Rahma', role: 'Finance', email: 'finance@perusahaan.co.id', whatsapp: '6281298765432', alert_skep: false, alert_emkl: true, aktif: true },
         { username: 'manajer', nama: 'Rina Kusuma', role: 'Manajer', email: 'manajer@perusahaan.co.id', whatsapp: '6281345678901', alert_skep: true, alert_emkl: true, aktif: true }
@@ -300,7 +301,7 @@ const DemoEngine = (function () {
       },
       notifLogs: [
         { timestamp: today + ' 08:00:04', jenis: 'SKEP_H14', id_referensi: 'SUB-2026-0001,SUB-2026-0002', target: '6281345678901', status: 'SENT', ringkasan: '3 SKEP <= H-14 | Terkirim via Fonnte' },
-        { timestamp: today + ' 08:00:06', jenis: 'EMKL_OVERDUE_30', id_referensi: 'EMKL/26/01-118,EMKL-EXP/26/094', target: '6281298765432', status: 'SENT', ringkasan: '3 EMKL > 30d | Terkirim via Fonnte' }
+        { timestamp: today + ' 08:00:06', jenis: 'EMKL_DUE_DATE', id_referensi: 'EMKL/26/01-118,EMKL-EXP/26/094', target: '6281298765432', status: 'SENT', ringkasan: '3 EMKL lewat Due Date | Terkirim via Fonnte' }
       ],
       secrets: {
         FONNTE_TOKEN: { ada: true, masked: 'fnt_••••••8a9f' },
@@ -349,22 +350,36 @@ const DemoEngine = (function () {
     try { localStorage.setItem(EXIM_DEMO_DB_KEY, JSON.stringify(db)); } catch (e) {}
   }
 
+  function enrichDue(o, today) {
+    o.status_bayar_emkl = o.status_bayar_emkl || 'Belum Dibayar';
+    o.due_date_emkl = o.due_date_emkl || '';
+    o.emkl_age_days = (o.invoice_emkl && o.tgl_invoice_emkl) ? diffDays(today, o.tgl_invoice_emkl) : null;
+    if (o.status_bayar_emkl === 'Sudah Dibayar' || !o.due_date_emkl) {
+      o.emkl_days_to_due = null;
+      o.emkl_overdue_days = 0;
+      o.emkl_overdue = false;
+    } else {
+      const ov = diffDays(today, o.due_date_emkl);
+      o.emkl_days_to_due = ov !== null ? -ov : null;
+      o.emkl_overdue = ov !== null && ov > 0;
+      o.emkl_overdue_days = o.emkl_overdue ? ov : 0;
+    }
+    return o;
+  }
+
   function enrichAll(db) {
     const today = daysFromToday(0);
     const skepDays = Number(db.settings.SKEP_ALERT_DAYS || 14);
-    const emklDays = Number(db.settings.EMKL_OVERDUE_DAYS || 30);
 
     const imports = db.imports.map(function (r) {
       const o = Object.assign({}, r);
       o.status_kedatangan = o.ata_factory ? 'Tiba di Pabrik' : (o.ata_port ? 'Tiba di Port' : (o.atd_supplier ? 'On Vessel' : 'Persiapan'));
       o.po_list = String(o.daftar_po || '').split(/[|;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      o.kontainer_list = String(o.no_kontainer || '').split(/[|;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
       o.china_cost = Number(o.china_cost || 0);
       o.indonesia_cost = Number(o.indonesia_cost || 0);
       o.total_cost = o.china_cost + o.indonesia_cost;
-      o.status_bayar_emkl = o.status_bayar_emkl || 'Belum Dibayar';
-      o.emkl_age_days = (o.invoice_emkl && o.tgl_invoice_emkl) ? diffDays(today, o.tgl_invoice_emkl) : null;
-      o.emkl_overdue = o.status_bayar_emkl !== 'Sudah Dibayar' && o.emkl_age_days !== null && o.emkl_age_days > emklDays;
-      return o;
+      return enrichDue(o, today);
     });
 
     const exportsList = db.exports.map(function (r) {
@@ -372,15 +387,13 @@ const DemoEngine = (function () {
       o.status_export = o.ata_pod ? 'Tiba di POD' : (o.atd_pol ? 'Sudah Export' : 'Belum Export');
       o.po_list = String(o.daftar_po || '').split(/[|;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
       o.kontainer_list = String(o.daftar_kontainer || '').split(/[|;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-      o.status_bayar_emkl = o.status_bayar_emkl || 'Belum Dibayar';
-      o.emkl_age_days = (o.invoice_emkl && o.tgl_invoice_emkl) ? diffDays(today, o.tgl_invoice_emkl) : null;
-      o.emkl_overdue = o.status_bayar_emkl !== 'Sudah Dibayar' && o.emkl_age_days !== null && o.emkl_age_days > emklDays;
-      return o;
+      return enrichDue(o, today);
     });
 
     const subconts = db.subconts.map(function (r) {
       const o = Object.assign({}, r);
       o.nilai_jaminan = Number(o.nilai_jaminan || 0);
+      o.nilai_premi = Number(o.nilai_premi || 0);
       o.skep_days_left = o.jatuh_tempo_skep ? diffDays(o.jatuh_tempo_skep, today) : null;
       o.bpj_days_left = o.jatuh_tempo_bpj ? diffDays(o.jatuh_tempo_bpj, today) : null;
       o.skep_alert = o.status_subcont !== 'Selesai' && o.skep_days_left !== null && o.skep_days_left <= skepDays;
@@ -420,9 +433,23 @@ const DemoEngine = (function () {
     }
 
     if (action === 'saveImport') {
+      const isFin = currentUser && currentUser.role === 'Finance';
       const isEdit = !!data.id_import;
+      if (isFin) {
+        if (!isEdit) return { success: false, message: 'FORBIDDEN: Finance hanya dapat mengisi Invoice EMKL, Tanggal Invoice EMKL & Due Date pada data yang sudah ada.' };
+        const idx = db.imports.findIndex(function (x) { return x.id_import === data.id_import; });
+        if (idx > -1) {
+          db.imports[idx].invoice_emkl = data.invoice_emkl || '';
+          db.imports[idx].tgl_invoice_emkl = data.tgl_invoice_emkl || '';
+          db.imports[idx].due_date_emkl = data.due_date_emkl || '';
+          db.imports[idx].updated_at = now;
+          db.imports[idx].updated_by = (currentUser.nama || 'Finance') + ' (Finance)';
+          saveDb(db);
+        }
+        return { success: true, message: 'Invoice EMKL & Due Date Import berhasil disimpan (Mode Preview).' };
+      }
       const id = isEdit ? data.id_import : ('IMP-2026-' + String(db.imports.length + 15).padStart(4, '0'));
-      const rec = Object.assign({ status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: '' }, data, {
+      const rec = Object.assign({ status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: '', due_date_emkl: '' }, data, {
         id_import: id,
         daftar_po: Array.isArray(data.po_list) ? data.po_list.join(' | ') : (data.daftar_po || ''),
         updated_at: now, updated_by: (currentUser && currentUser.nama) || 'Admin'
@@ -456,9 +483,23 @@ const DemoEngine = (function () {
     }
 
     if (action === 'saveExport') {
+      const isFin = currentUser && currentUser.role === 'Finance';
       const isEdit = !!data.id_export;
+      if (isFin) {
+        if (!isEdit) return { success: false, message: 'FORBIDDEN: Finance hanya dapat mengisi Invoice EMKL, Tanggal Invoice EMKL & Due Date pada data yang sudah ada.' };
+        const idx = db.exports.findIndex(function (x) { return x.id_export === data.id_export; });
+        if (idx > -1) {
+          db.exports[idx].invoice_emkl = data.invoice_emkl || '';
+          db.exports[idx].tgl_invoice_emkl = data.tgl_invoice_emkl || '';
+          db.exports[idx].due_date_emkl = data.due_date_emkl || '';
+          db.exports[idx].updated_at = now;
+          db.exports[idx].updated_by = (currentUser.nama || 'Finance') + ' (Finance)';
+          saveDb(db);
+        }
+        return { success: true, message: 'Invoice EMKL & Due Date Export berhasil disimpan (Mode Preview).' };
+      }
       const id = isEdit ? data.id_export : ('EXP-2026-' + String(db.exports.length + 10).padStart(4, '0'));
-      const rec = Object.assign({ status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: '' }, data, {
+      const rec = Object.assign({ status_bayar_emkl: 'Belum Dibayar', tgl_bayar_emkl: '', remark_finance: '', due_date_emkl: '' }, data, {
         id_export: id,
         daftar_po: Array.isArray(data.po_list) ? data.po_list.join(' | ') : (data.daftar_po || ''),
         daftar_kontainer: Array.isArray(data.kontainer_list) ? data.kontainer_list.join(' | ') : (data.daftar_kontainer || ''),
@@ -499,20 +540,40 @@ const DemoEngine = (function () {
         list[idx].status_bayar_emkl = data.status_bayar_emkl;
         list[idx].tgl_bayar_emkl = data.status_bayar_emkl === 'Sudah Dibayar' ? (data.tgl_bayar_emkl || daysFromToday(0)) : '';
         list[idx].remark_finance = data.remark_finance || '';
+        if (data.invoice_emkl !== undefined) list[idx].invoice_emkl = data.invoice_emkl;
+        if (data.tgl_invoice_emkl !== undefined) list[idx].tgl_invoice_emkl = data.tgl_invoice_emkl;
+        if (data.due_date_emkl !== undefined) list[idx].due_date_emkl = data.due_date_emkl;
         list[idx].updated_at = now;
         saveDb(db);
       }
-      return { success: true, message: 'Pembayaran & remark EMKL tersimpan.' };
+      return { success: true, message: 'Pembayaran & data EMKL tersimpan.' };
     }
 
     if (action === 'saveSubcont') {
+      const isFin = currentUser && currentUser.role === 'Finance';
       const isEdit = !!data.id_subcont;
+      if (isFin) {
+        if (!isEdit) return { success: false, message: 'FORBIDDEN: Finance hanya dapat mengisi Nilai Premi pada kontrak yang sudah ada.' };
+        const idx = db.subconts.findIndex(function (x) { return x.id_subcont === data.id_subcont; });
+        if (idx > -1) {
+          db.subconts[idx].nilai_premi = Number(data.nilai_premi || 0);
+          db.subconts[idx].updated_at = now;
+          saveDb(db);
+        }
+        return { success: true, message: 'Nilai Premi Subcont tersimpan.' };
+      }
       const id = isEdit ? data.id_subcont : ('SUB-2026-' + String(db.subconts.length + 10).padStart(4, '0'));
       const rec = Object.assign({}, data, { id_subcont: id, updated_at: now, updated_by: (currentUser && currentUser.nama) || 'Admin' });
       if (isEdit) {
         const idx = db.subconts.findIndex(function (x) { return x.id_subcont === id; });
-        if (idx > -1) db.subconts[idx] = Object.assign({}, db.subconts[idx], rec);
+        if (idx > -1) {
+          if (currentUser && currentUser.role !== 'Owner' && rec.nilai_premi === undefined) {
+            rec.nilai_premi = db.subconts[idx].nilai_premi || 0;
+          }
+          db.subconts[idx] = Object.assign({}, db.subconts[idx], rec);
+        }
       } else {
+        rec.nilai_premi = Number(rec.nilai_premi || 0);
         db.subconts.unshift(rec);
       }
       saveDb(db);

@@ -14,21 +14,21 @@ const TEMPLATE_SCHEMAS = {
     headers: [
       'invoice', 'po', 'no_kontainer', 'supplier', 'tgl_invoice', 'bl_awb', 'vessel',
       'qty_kemasan', 'satuan', 'atd_supplier', 'port_tujuan', 'eta_port', 'ata_port', 'ata_factory',
-      'china_cost', 'indonesia_cost', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl',
+      'china_cost', 'indonesia_cost', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl', 'due_date_emkl',
       'bc_no_aju', 'bc_no_daftar', 'bc_tgl_daftar', 'notes'
     ],
     samples: [
       [
         'INV-CN-2026-001', 'PO-2026-001', 'MSKU1234567', 'Shenzhen Tech Co., Ltd', '2026-03-01', 'COSU123456789',
         'MAERSK VESSEL V.01', 250, 'Carton', '2026-03-05', 'Semarang',
-        '2026-03-18', '', '', 120000000, 15500000, 'PT Samudera Jaya', 'EMKL-2026-001', '2026-03-19',
+        '2026-03-18', '', '', 120000000, 15500000, 'PT Samudera Jaya', 'EMKL-2026-001', '2026-03-19', '2026-04-02',
         '000020-010293-20260315-000001', '445100', '2026-03-16', '1 Invoice banyak PO/Kontainer: cukup buat baris baru dengan no invoice sama!'
       ],
       [
-        'INV-CN-2026-001', 'PO-2026-002', 'TEMU7654321', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+        'INV-CN-2026-001', 'PO-2026-002', 'TEMU7654321', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
       ],
       [
-        'INV-CN-2026-001', 'PO-2026-003', 'MSKU1234567', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+        'INV-CN-2026-001', 'PO-2026-003', 'MSKU1234567', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
       ]
     ]
   },
@@ -37,7 +37,7 @@ const TEMPLATE_SCHEMAS = {
     headers: [
       'invoice', 'po', 'no_kontainer', 'customer', 'brand', 'bl_awb', 'vessel',
       'port_loading', 'port_destination', 'forwarding', 'delivery_date', 'etd_pol', 'atd_pol',
-      'perkiraan_export', 'eta_pod', 'ata_pod', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl',
+      'perkiraan_export', 'eta_pod', 'ata_pod', 'emkl_name', 'invoice_emkl', 'tgl_invoice_emkl', 'due_date_emkl',
       'bc_no_aju', 'bc_no_daftar', 'bc_tgl_daftar'
     ],
     samples: [
@@ -45,24 +45,24 @@ const TEMPLATE_SCHEMAS = {
         'INV-EXP-2026-001', 'PO-EXP-01', 'MSKU1111111', 'Uniqlo Japan Co., Ltd', 'UNIQLO', 'MSCUJP00123',
         'ONE HARMONY', 'Tanjung Emas (SRG)', 'Tokyo (TYO)',
         'PT Nippon Express', '2026-03-10', '2026-03-12', '', '2026-03-12', '2026-03-25', '',
-        'PT Nusantara Cargo', 'EMKL-EXP-001', '2026-03-13', '000030-010293-20260310-000001', '551001', '2026-03-10'
+        'PT Nusantara Cargo', 'EMKL-EXP-001', '2026-03-13', '2026-03-27', '000030-010293-20260310-000001', '551001', '2026-03-10'
       ],
       [
-        'INV-EXP-2026-001', 'PO-EXP-02', 'TEMU2222222', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+        'INV-EXP-2026-001', 'PO-EXP-02', 'TEMU2222222', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
       ]
     ]
   },
   SUBCONT: {
     filename: 'Template_Subcont_EXIM.xlsx',
     headers: [
-      'kontrak_kerja', 'tgl_kontrak', 'po', 'penerima_subcont', 'jenis_pekerjaan', 'nilai_jaminan',
+      'kontrak_kerja', 'tgl_kontrak', 'po', 'penerima_subcont', 'jenis_pekerjaan', 'nilai_jaminan', 'nilai_premi',
       'no_skep_bc', 'tgl_skep_bc', 'jatuh_tempo_skep', 'no_custombond', 'no_bpj', 'jatuh_tempo_bpj',
       'status_subcont', 'tgl_penarikan', 'tgl_ambil_jaminan'
     ],
     samples: [
       [
         'KK-2026/099/SUB', '2026-03-01', 'PO-SUB-099', 'PT Karya Logam Mandiri', 'CNC Machining',
-        150000000, 'SKEP-200/WBC.09/2026', '2026-03-03', '2026-05-03', 'CB-998877', 'BPJ-00999/2026',
+        150000000, 2250000, 'SKEP-200/WBC.09/2026', '2026-03-03', '2026-05-03', 'CB-998877', 'BPJ-00999/2026',
         '2026-05-10', 'Running', '', ''
       ]
     ]
@@ -127,6 +127,7 @@ function exportModuleExcel(modul) {
           EMKL: r.emkl_name,
           'Invoice EMKL': r.invoice_emkl,
           'Tgl Inv EMKL': r.tgl_invoice_emkl,
+          'Due Date EMKL': r.due_date_emkl,
           'Status Bayar EMKL': r.status_bayar_emkl,
           'Tgl Bayar': r.tgl_bayar_emkl,
           'Remark Finance': r.remark_finance,
@@ -148,7 +149,7 @@ function exportModuleExcel(modul) {
         'ATD Supplier': r.atd_supplier, 'Port Tujuan': r.port_tujuan, 'ETA Port': r.eta_port,
         'ATA Port': r.ata_port, 'ATA Factory': r.ata_factory,
         'China Cost': r.china_cost, 'Indonesia Cost': r.indonesia_cost, 'Total Cost': r.total_cost,
-        EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl, 'Tgl Inv EMKL': r.tgl_invoice_emkl,
+        EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl, 'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Due Date EMKL': r.due_date_emkl,
         'Status Bayar EMKL': r.status_bayar_emkl, 'Tgl Bayar': r.tgl_bayar_emkl, 'Remark Finance': r.remark_finance,
         'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar, Notes: r.notes
       };
@@ -175,7 +176,7 @@ function exportModuleExcel(modul) {
           POL: r.port_loading, POD: r.port_destination, Forwarding: r.forwarding, 'Delivery Date': r.delivery_date,
           'ETD POL': r.etd_pol, 'ATD POL': r.atd_pol, 'Perkiraan Export': r.perkiraan_export,
           'ETA POD': r.eta_pod, 'ATA POD': r.ata_pod, EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl,
-          'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Status Bayar EMKL': r.status_bayar_emkl, 'Remark Finance': r.remark_finance,
+          'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Due Date EMKL': r.due_date_emkl, 'Status Bayar EMKL': r.status_bayar_emkl, 'Remark Finance': r.remark_finance,
           'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar
         });
       });
@@ -187,7 +188,7 @@ function exportModuleExcel(modul) {
         POL: r.port_loading, POD: r.port_destination, Forwarding: r.forwarding, 'Delivery Date': r.delivery_date,
         'ETD POL': r.etd_pol, 'ATD POL': r.atd_pol, 'Perkiraan Export': r.perkiraan_export,
         'ETA POD': r.eta_pod, 'ATA POD': r.ata_pod, EMKL: r.emkl_name, 'Invoice EMKL': r.invoice_emkl,
-        'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Status Bayar EMKL': r.status_bayar_emkl, 'Remark Finance': r.remark_finance,
+        'Tgl Inv EMKL': r.tgl_invoice_emkl, 'Due Date EMKL': r.due_date_emkl, 'Status Bayar EMKL': r.status_bayar_emkl, 'Remark Finance': r.remark_finance,
         'BC No Aju': r.bc_no_aju, 'BC No Daftar': r.bc_no_daftar, 'BC Tgl Daftar': r.bc_tgl_daftar
       };
     });
@@ -200,7 +201,7 @@ function exportModuleExcel(modul) {
     rows = APP_STATE.subconts.map(function (r) {
       return {
         ID: r.id_subcont, 'Kontrak Kerja': r.kontrak_kerja, 'Tgl Kontrak': r.tgl_kontrak, PO: r.po,
-        'Penerima Subcont': r.penerima_subcont, 'Jenis Pekerjaan': r.jenis_pekerjaan, 'Nilai Jaminan': r.nilai_jaminan,
+        'Penerima Subcont': r.penerima_subcont, 'Jenis Pekerjaan': r.jenis_pekerjaan, 'Nilai Jaminan': r.nilai_jaminan, 'Nilai Premi': r.nilai_premi || 0,
         'No SKEP BC': r.no_skep_bc, 'Tgl SKEP BC': r.tgl_skep_bc, 'Jatuh Tempo SKEP': r.jatuh_tempo_skep,
         'Sisa Hari SKEP': r.skep_days_left, 'No Custombond': r.no_custombond, 'No BPJ': r.no_bpj,
         'Jatuh Tempo BPJ': r.jatuh_tempo_bpj, Status: r.status_subcont, 'Tgl Penarikan': r.tgl_penarikan,
@@ -211,8 +212,8 @@ function exportModuleExcel(modul) {
     rows = getCombinedEmklList().map(function (r) {
       return {
         Modul: r.modul, 'ID Shipment': r.id, 'Invoice Shipment': r.invoice, EMKL: r.emkl_name,
-        'Invoice EMKL': r.invoice_emkl, 'Tgl Invoice EMKL': r.tgl_invoice_emkl, 'Umur (Hari)': r.emkl_age_days,
-        Overdue: r.emkl_overdue ? 'YA (>30 Hari)' : 'Tidak', 'Status Bayar': r.status_bayar_emkl,
+        'Invoice EMKL': r.invoice_emkl, 'Tgl Invoice EMKL': r.tgl_invoice_emkl, 'Due Date EMKL': r.due_date_emkl,
+        Overdue: r.emkl_overdue ? ('YA (Lewat ' + r.emkl_overdue_days + ' Hari)') : 'Tidak', 'Status Bayar': r.status_bayar_emkl,
         'Tgl Bayar': r.tgl_bayar_emkl, 'Remark Finance': r.remark_finance
       };
     });
@@ -326,7 +327,7 @@ async function renderDocEngineView() {
   }
 
   if (_deCurrentTab === 'upload') {
-    const isAdmin = APP_STATE.user && APP_STATE.user.role === 'Admin';
+    const isAdmin = typeof hasAdminAccess === 'function' ? hasAdminAccess() : (APP_STATE.user && (APP_STATE.user.role === 'Admin' || APP_STATE.user.role === 'Owner'));
     el.innerHTML =
       '<div class="cw-card p-5 space-y-4">' +
         '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
@@ -452,12 +453,13 @@ function normalizeTemplateRow(rawRow, modul) {
     etaport: 'eta_port', ataport: 'ata_port', atafactory: 'ata_factory',
     chinacost: 'china_cost', indonesiacost: 'indonesia_cost',
     emklname: 'emkl_name', emkl: 'emkl_name', invoiceemkl: 'invoice_emkl', tglinvoiceemkl: 'tgl_invoice_emkl', tanggalinvoiceemkl: 'tgl_invoice_emkl',
+    duedateemkl: 'due_date_emkl', duedate: 'due_date_emkl', jatuhtempoemkl: 'due_date_emkl',
     noaju: 'bc_no_aju', bcnoaju: 'bc_no_aju', nomorpendaftaran: 'bc_no_daftar', bcnodaftar: 'bc_no_daftar', tanggaldaftar: 'bc_tgl_daftar', bctgldaftar: 'bc_tgl_daftar',
     notes: 'notes', customer: 'customer', brand: 'brand', portloading: 'port_loading', pol: 'port_loading',
     portdestination: 'port_destination', pod: 'port_destination', forwading: 'forwarding', forwarding: 'forwarding',
     deliverydate: 'delivery_date', etdpol: 'etd_pol', atdpol: 'atd_pol', perkiraanexport: 'perkiraan_export', etapod: 'eta_pod', atapod: 'ata_pod',
     kontrakkerja: 'kontrak_kerja', tanggalkontrak: 'tgl_kontrak', tglkontrak: 'tgl_kontrak',
-    penerimasubcont: 'penerima_subcont', jenispekerjaan: 'jenis_pekerjaan', nilaijaminan: 'nilai_jaminan',
+    penerimasubcont: 'penerima_subcont', jenispekerjaan: 'jenis_pekerjaan', nilaijaminan: 'nilai_jaminan', nilaipremi: 'nilai_premi', premi: 'nilai_premi',
     noskepbc: 'no_skep_bc', tanggalskepbc: 'tgl_skep_bc', tglskepbc: 'tgl_skep_bc',
     jatuhtemposkepbc: 'jatuh_tempo_skep', jatuhtemposkep: 'jatuh_tempo_skep',
     nocustombon: 'no_custombond', nocustombond: 'no_custombond', nobpj: 'no_bpj', jatuhtempobpj: 'jatuh_tempo_bpj',
